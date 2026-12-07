@@ -886,8 +886,6 @@
             </div>
             ${editable ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-xs" id="btnAiReview" style="border-color:rgba(168,85,247,.6); color:#e9d5ff; background:rgba(168,85,247,.16);">${esc(t('btnAiReview'))}</button>
-                <button type="button" class="btn btn-xs btn-amber" id="btnAiSuggestBoq">${esc(t('btnAiSuggestBoq'))}</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnAddEngItem">${esc(t('btnAddEngItem'))}</button>
               </div>
             ` : ''}
