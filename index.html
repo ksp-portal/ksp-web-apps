@@ -7,26 +7,54 @@
 <style>
   :root { --bg:#0b1120; --panel:#111827; --panel2:#1e293b; --border:#2d3b4e; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --red:#ef4444; --green:#22c55e; }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:"Sarabun","Noto Sans Thai","Tahoma","Segoe UI",sans-serif; display:flex; align-items:center; justify-content:center; padding:20px; }
-  .box { width:min(440px,100%); background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:26px; box-shadow:0 20px 50px rgba(0,0,0,.5); }
-  .wide { width:min(760px,100%); }
-  h1 { margin:0 0 4px; font-size:19px; color:#fff; }
-  .sub { color:var(--accent); font-size:12px; margin-bottom:18px; }
-  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
-  input { width:100%; background:var(--panel2); border:1px solid #334155; color:#f8fafc; border-radius:6px; padding:9px 10px; font-size:14px; outline:none; font-family:inherit; }
-  input:focus { border-color:var(--accent); }
-  button { cursor:pointer; font-family:inherit; border:none; border-radius:6px; font-weight:700; font-size:14px; padding:10px 14px; }
-  .btn-primary { width:100%; background:#0284c7; color:#fff; margin-top:16px; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Sarabun","Noto Sans Thai","Tahoma",sans-serif; display:flex; align-items:center; justify-content:center; padding:64px 16px 28px; }
+  .box { width:min(430px,100%); background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,.42); }
+  .wide { width:min(980px,100%); padding:26px 28px; }
+  h1 { margin:0 0 4px; font-size:20px; font-weight:800; color:#fff; letter-spacing:-0.01em; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 5px; }
+  input { width:100%; background:var(--panel2); border:1px solid #334155; color:#f8fafc; border-radius:10px; padding:10px 12px; font-size:14px; outline:none; font-family:inherit; transition:border-color .15s, box-shadow .15s; }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.16); }
+  button { cursor:pointer; font-family:inherit; border:none; border-radius:10px; font-weight:700; font-size:14px; padding:10px 14px; transition:all .15s ease; }
+  .btn-primary { width:100%; background:#0284c7; color:#fff; margin-top:18px; padding:11px 16px; box-shadow:0 4px 14px rgba(2,132,199,.32); }
+  .btn-primary:hover:not(:disabled) { background:#0369a1; }
   .btn-primary:disabled { opacity:.5; cursor:wait; }
-  .btn-sec { background:var(--panel2); color:var(--text); border:1px solid #334155; font-size:12px; padding:7px 12px; }
+  .btn-sec { background:var(--panel2); color:var(--text); border:1px solid #334155; font-size:12.5px; padding:8px 14px; border-radius:999px; }
+  .btn-sec:hover { border-color:var(--accent); color:var(--accent); }
   .msg { margin-top:12px; font-size:13px; min-height:18px; color:var(--red); }
-  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
-  .who { font-size:13px; color:var(--muted); } .who b { color:#fff; }
-  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(56,189,248,.18); color:var(--accent); border:1px solid rgba(56,189,248,.45); margin-left:6px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
-  .card { display:block; text-decoration:none; background:var(--panel2); border:1px solid #334155; border-radius:10px; padding:14px; color:var(--text); }
-  .card:hover { border-color:var(--accent); }
-  .card h3 { margin:0 0 4px; font-size:15px; color:#fff; } .card p { margin:0; font-size:12px; color:var(--muted); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding-bottom:18px; margin-bottom:20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .portal-subbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .portal-search { width:min(280px, 100%); padding:8px 12px; font-size:13px; border-radius:10px; }
+  .who { font-size:13px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .who b { color:#fff; }
+  .badge { display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(56,189,248,.15); color:var(--accent); border:1px solid rgba(56,189,248,.32); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(275px,1fr)); gap:14px; }
+  .card {
+    display:flex; flex-direction:column; justify-content:space-between; gap:14px;
+    text-decoration:none; background:var(--panel2); border:1px solid #263348;
+    border-radius:16px; padding:18px; color:var(--text);
+    transition:border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+  }
+  .card:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 10px 28px rgba(0,0,0,.28); }
+  .card-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .card-icon {
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:20px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.22);
+  }
+  .card-icon.ic-amber { background:rgba(245,158,11,.14); border-color:rgba(245,158,11,.28); }
+  .card-icon.ic-sky   { background:rgba(56,189,248,.14); border-color:rgba(56,189,248,.28); }
+  .card-icon.ic-ind   { background:rgba(129,140,248,.16); border-color:rgba(129,140,248,.3); }
+  .card-icon.ic-em    { background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.28); }
+  .card-icon.ic-cyan  { background:rgba(6,182,212,.14); border-color:rgba(6,182,212,.28); }
+  .card-icon.ic-slate { background:rgba(148,163,184,.14); border-color:rgba(148,163,184,.28); }
+  .card-tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(148,163,184,.12); color:var(--muted); border:1px solid rgba(148,163,184,.2); }
+  .card h3 { margin:0 0 5px; font-size:15px; font-weight:700; color:#fff; }
+  .card p { margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .card-foot { display:flex; align-items:center; justify-content:space-between; padding-top:11px; border-top:1px solid rgba(148,163,184,.14); font-size:12px; font-weight:700; color:var(--accent); }
+  html[data-theme="light"] .card { background:#ffffff !important; border-color:#e2e8f0 !important; box-shadow:0 1px 3px rgba(15,23,42,.05), 0 4px 14px rgba(15,23,42,.04); }
+  html[data-theme="light"] .card:hover { background:#ffffff !important; border-color:#0284c7 !important; box-shadow:0 8px 24px rgba(2,132,199,.12); }
+  html[data-theme="light"] .card-tag { background:#f1f5f9; color:#475569; border-color:#e2e8f0; }
+  html[data-theme="light"] .card-foot { border-top-color:#f1f5f9; color:#0284c7; }
+  html[data-theme="light"] .badge { background:#e0f2fe; color:#0369a1; border-color:#bae6fd; }
   .hidden { display:none; }
   details { margin-top:14px; font-size:12px; color:var(--muted); }
   summary { cursor:pointer; }
@@ -168,6 +196,10 @@
       </div>
     </div>
     <button class="btn-sec" id="btnLogout" data-i18n="btnLogout">ออกจากระบบ</button>
+  </div>
+  <div class="portal-subbar">
+    <div style="font-size:13px; font-weight:700; color:var(--muted);" id="portalCountLine"></div>
+    <input type="search" id="portalSearch" class="portal-search" placeholder="🔍 ค้นหาแอพพลิเคชัน...">
   </div>
   <div class="cards" id="appCards"></div>
 </div>
@@ -407,12 +439,15 @@ const I18N = {
 };
 
 const APPS = [
-  { id: 'panel', name: 'KSP Panel Report Studio', href: 'Panel/KSP_Panel_Report_Studio/KSP_Panel_Report_Studio.html' },
-  { id: 'order_request', name: 'KSP Order Request Studio', href: 'Order_Request/KSP_Order_Request_Studio/KSP_Order_Request_Studio.html' },
-  { id: 'engineering_desk', name: 'KSP Engineering Work Desk', href: 'Engineering_Desk/KSP_Engineering_Desk/KSP_Engineering_Desk.html' },
-  { id: 'purchasing_desk', name: 'KSP Purchasing Price Desk', href: 'Purchasing_Desk/KSP_Purchasing_Desk/KSP_Purchasing_Desk.html' },
-  { id: 'master_plan', name: 'KSP Master Plan', href: 'Master_Plan/KSP_Master_Plan/KSP_Master_Plan.html' }
+  { id: 'panel', icon: '⚡', icCls: 'ic-amber', tag: 'Engineering', name: 'KSP Panel Report Studio', href: 'Panel/KSP_Panel_Report_Studio/KSP_Panel_Report_Studio.html' },
+  { id: 'order_request', icon: '📝', icCls: 'ic-sky', tag: 'Sales & Ops', name: 'KSP Order Request Studio', href: 'Order_Request/KSP_Order_Request_Studio/KSP_Order_Request_Studio.html' },
+  { id: 'engineering_desk', icon: '🛠️', icCls: 'ic-ind', tag: 'Engineering', name: 'KSP Engineering Work Desk', href: 'Engineering_Desk/KSP_Engineering_Desk/KSP_Engineering_Desk.html' },
+  { id: 'purchasing_desk', icon: '💰', icCls: 'ic-em', tag: 'Purchasing', name: 'KSP Purchasing Price Desk', href: 'Purchasing_Desk/KSP_Purchasing_Desk/KSP_Purchasing_Desk.html' },
+  { id: 'master_plan', icon: '📅', icCls: 'ic-cyan', tag: 'Planning', name: 'KSP Master Plan', href: 'Master_Plan/KSP_Master_Plan/KSP_Master_Plan.html' }
 ];
+const OPEN_LBL = { th: 'เปิดใช้งาน', en: 'Open app', vi: 'Mở ứng dụng', zh: '打开应用' };
+const SEARCH_PH = { th: '🔍 ค้นหาแอพพลิเคชัน...', en: '🔍 Search applications...', vi: '🔍 Tìm ứng dụng...', zh: '🔍 搜索应用...' };
+const COUNT_LBL = { th: n => `แอพที่คุณใช้งานได้ (${n})`, en: n => `Available Apps (${n})`, vi: n => `Ứng dụng khả dụng (${n})`, zh: n => `可用应用 (${n})` };
 
 const $ = id => document.getElementById(id);
 let curLang = (() => {
@@ -487,16 +522,43 @@ function showPortal(session) {
   $('portalBox').classList.remove('hidden');
   const u = session.user;
   $('whoLine').innerHTML = `<b>${esc(u.full_name)}</b> (${esc(u.username)}) <span class="badge">${esc(u.role)}</span> <span class="badge">${esc(u.branch || '-')}</span>`;
-  const apps = APPS.filter(a => KSPAuth.canUse(session, a.id));
+  const searchEl = $('portalSearch');
+  if (searchEl) searchEl.placeholder = SEARCH_PH[curLang] || SEARCH_PH.th;
+  const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
   const appDescs = I18N[curLang].apps || I18N.th.apps;
-  $('appCards').innerHTML = apps.length
-    ? apps.map(a => `<a class="card" href="${a.href}"><h3>${esc(a.name)}</h3><p>${esc(appDescs[a.id] || '')}</p></a>`).join('')
-    : `<p style="color:#94a3b8">${esc(t('noApps'))}</p>`;
+  const openTxt = OPEN_LBL[curLang] || OPEN_LBL.th;
 
+  const list = APPS.filter(a => KSPAuth.canUse(session, a.id)).map(a => ({
+    icon: a.icon, icCls: a.icCls, tag: a.tag, name: a.name, desc: appDescs[a.id] || '', href: a.href
+  }));
   if ((u.perms || []).includes('user_admin')) {
-    $('appCards').insertAdjacentHTML('beforeend',
-      `<a class="card" href="admin.html"><h3>${esc(t('adminTitle'))}</h3><p>${esc(t('adminDesc'))}</p></a>`);
+    list.push({ icon: '🛡️', icCls: 'ic-slate', tag: 'Admin', name: t('adminTitle'), desc: t('adminDesc'), href: 'admin.html' });
   }
+  const filtered = q ? list.filter(a => (a.name + ' ' + a.desc + ' ' + a.tag).toLowerCase().includes(q)) : list;
+  const countFn = COUNT_LBL[curLang] || COUNT_LBL.th;
+  if ($('portalCountLine')) $('portalCountLine').textContent = countFn(filtered.length);
+
+  $('appCards').innerHTML = filtered.length
+    ? filtered.map(a => `
+      <a class="card" href="${a.href}">
+        <div>
+          <div class="card-top">
+            <div class="card-icon ${a.icCls}">${a.icon}</div>
+            <span class="card-tag">${esc(a.tag)}</span>
+          </div>
+          <h3 style="margin-top:12px">${esc(a.name)}</h3>
+          <p>${esc(a.desc)}</p>
+        </div>
+        <div class="card-foot"><span>${esc(openTxt)}</span><span>→</span></div>
+      </a>`).join('')
+    : `<p style="color:var(--muted); grid-column:1/-1; padding:12px 0;">${esc(t('noApps'))}</p>`;
+}
+
+if ($('portalSearch')) {
+  $('portalSearch').addEventListener('input', () => {
+    const s = KSPAuth.getSession();
+    if (s) showPortal(s);
+  });
 }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }

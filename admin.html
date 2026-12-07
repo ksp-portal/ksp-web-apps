@@ -8,27 +8,32 @@
   :root { --bg:#0b1120; --panel:#111827; --panel2:#1e293b; --border:#2d3b4e; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --red:#ef4444; --green:#22c55e; --amber:#f59e0b; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Sarabun","Noto Sans Thai","Tahoma","Segoe UI",sans-serif; font-size:14px; }
-  header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
-  h1 { margin:0; font-size:18px; color:#fff; } .who { color:var(--muted); font-size:12px; }
-  main { padding:18px 20px; max-width:1280px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .head-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:19px; font-weight:800; color:#fff; letter-spacing:-0.01em; } .who { color:var(--muted); font-size:12.5px; margin-top:2px; }
+  main { padding:22px 24px; max-width:1360px; margin:0 auto; }
   button, select, input { font-family:inherit; font-size:13px; }
-  button { cursor:pointer; border:1px solid #334155; background:var(--panel2); color:var(--text); border-radius:6px; padding:6px 12px; }
+  button { cursor:pointer; border:1px solid #334155; background:var(--panel2); color:var(--text); border-radius:9px; padding:7px 13px; font-weight:600; transition:all .14s ease; }
   button:hover { border-color:var(--accent); } button:disabled { opacity:.5; cursor:wait; }
   .primary { background:#0284c7; border-color:#0284c7; color:#fff; font-weight:700; }
   .ok { background:rgba(34,197,94,.15); border-color:var(--green); color:#86efac; }
-  input, select { background:var(--panel2); border:1px solid #334155; color:#f8fafc; border-radius:6px; padding:6px 8px; outline:none; }
+  input, select { background:var(--panel2); border:1px solid #334155; color:#f8fafc; border-radius:9px; padding:7px 10px; outline:none; }
   input:focus, select:focus { border-color:var(--accent); }
-  .tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tab { border-radius:10px; padding:8px 16px; }
   .tab.on { background:#0284c7; border-color:#0284c7; color:#fff; font-weight:700; }
-  .stats { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
-  .stat { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px 16px; min-width:120px; }
-  .stat b { display:block; font-size:22px; color:#fff; } .stat span { color:var(--muted); font-size:12px; }
+  .stats { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .stat { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 20px; min-width:150px; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+  html[data-theme="light"] .stat { box-shadow:0 1px 3px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04); }
+  .stat b { display:block; font-size:24px; color:#fff; line-height:1.15; } .stat span { color:var(--muted); font-size:12px; font-weight:600; }
   .stat.warn b { color:var(--amber); }
   .bar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
-  .wrap { overflow-x:auto; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+  .wrap { overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:var(--panel); box-shadow:0 2px 12px rgba(0,0,0,.12); }
+  html[data-theme="light"] .wrap { box-shadow:0 1px 3px rgba(15,23,42,.05), 0 4px 16px rgba(15,23,42,.04); }
   table { width:100%; border-collapse:collapse; min-width:880px; }
-  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
-  th { color:var(--muted); font-size:12px; font-weight:600; background:var(--panel2); position:sticky; top:0; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  th { color:var(--muted); font-size:11.5px; font-weight:600; background:var(--panel2); position:sticky; top:0; }
+  html[data-theme="light"] th { background:#f8fafc; color:#64748b; }
   tr.pending td { background:rgba(245,158,11,.07); }
   td small { color:var(--muted); display:block; }
   td input[type=text] { width:100%; min-width:90px; }
@@ -87,7 +92,7 @@
 <body>
 <header>
   <div><h1>KSP User Admin</h1><div class="who" id="who"></div></div>
-  <div><button id="btnPortal">Portal</button> <button id="btnLogout">Logout</button></div>
+  <div class="head-right"><span id="kspTopRightSlot" style="display:inline-flex;align-items:center;gap:6px;"></span><button id="btnPortal">Portal</button> <button id="btnLogout">Logout</button></div>
 </header>
 
 <main>

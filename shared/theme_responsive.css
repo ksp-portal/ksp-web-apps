@@ -1,35 +1,155 @@
 /* ==========================================================================
-   KSP Web Apps — Shared Typography, Dark/Light Theme & Responsive Layout
+   KSP Web Apps — Clean Enterprise Design System, Dark/Light & Responsive
    Applies to: Portal, Admin, Order Request, Engineering Desk, Purchasing Desk, Master Plan
    (Excludes Panel Report Studio)
    ========================================================================== */
 
-/* ===== 1. Refined Typography & Desktop Fit (Laptop 1366px+ & Desktop) ===== */
+/* ===== 1. Clean Enterprise Typography, Elevation & Surfaces (Both Themes) ===== */
 html, body {
-  font-family: "Sarabun", "Noto Sans Thai", "Tahoma", "Leelawadee UI", "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Sarabun", "Noto Sans Thai", "Tahoma", sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Subtle modern scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .32); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, .52); }
+
+/* Clean Enterprise Card, Input, Button & Table Refinements */
+.section-card, .sb-card {
+  border-radius: 14px !important;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.section-card {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
+}
+.toolbar {
+  padding: 10px 18px !important;
+  gap: 10px !important;
+}
+.filter-bar, .sch-bar {
+  padding: 10px 16px !important;
+  gap: 8px !important;
+}
+.btn, button.primary, button.ok {
+  border-radius: 9px !important;
+  font-weight: 600;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .15s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(0.5px); }
+.btn-xs { border-radius: 8px !important; padding: 5px 10px !important; }
+.btn-primary { box-shadow: 0 1px 2px rgba(2, 132, 199, .28); }
+
+input[type="text"], input[type="date"], input[type="number"], input[type="email"],
+input[type="password"], input[type="search"], select, textarea,
+.search-input, .form-ctrl {
+  border-radius: 9px !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, .18) !important;
+}
+
+/* Soft Modern Pills & Badges */
+.pill, .status-badge, .cat-pill, .due-tag, .due-pill, .new-item-badge, .tag {
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+}
+.pill { padding: 4px 11px !important; }
+.status-badge { padding: 3px 10px !important; font-size: 11px !important; }
+.cat-pill { padding: 2px 9px !important; font-size: 11px !important; }
+
+/* Spacious Clean Data Tables */
+.items-table-wrap, .queue-table-wrap, .sch-table-wrap {
+  border-radius: 12px;
+}
+.data-table th, .queue-table th, .sch-table th {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 11px 13px !important;
+  letter-spacing: 0.015em;
+}
+.data-table td, .queue-table td, .sch-table td {
+  padding: 12px 13px !important;
+  vertical-align: middle;
+}
+.data-table tbody tr, .queue-table tbody tr {
+  transition: background .12s ease;
+}
+
+/* Modern Glass Backdrop & Clean Modals */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.modal-card, .modal-box {
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(2, 6, 23, .48) !important;
+}
+.modal-sec {
+  border-radius: 12px !important;
+}
+.vtab, .tab-btn {
+  border-radius: 10px !important;
+}
+.cat-card {
+  border-radius: 12px !important;
+  transition: all .15s ease;
+}
+.cat-card:hover { transform: translateY(-1px); }
+.job-card, .kanban-card {
+  border-radius: 12px !important;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.job-card:hover, .kanban-card:hover { transform: translateY(-1px); }
+
+/* Clean Segmented Site Switchers, Upload Dropzones & Progress Bars */
+.site-bar, .erp-site-bar {
+  border-radius: 999px !important;
+  padding: 3px !important;
+}
+.site-btn, .erp-site-btn {
+  border-radius: 999px !important;
+  transition: all .15s ease;
+}
+.upload-box, .deliverable-drop, .drop-zone {
+  border-radius: 14px !important;
+  border-style: dashed !important;
+  transition: border-color .16s ease, background .16s ease;
+}
+.prog-bg, .jc-prog-bg {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+.prog-fill, .jc-prog-fill {
+  border-radius: 999px !important;
+}
+.due-banner {
+  border-radius: 12px !important;
+}
+
 /* Slightly trimmer sidebar on laptops (1280-1440px) so main workspace breathes */
 @media (min-width: 901px) and (max-width: 1480px) {
-  .sidebar { width: 330px !important; min-width: 330px !important; max-width: 330px !important; }
+  .sidebar { width: 310px !important; min-width: 310px !important; max-width: 310px !important; }
 }
 @media (min-width: 1481px) {
-  .sidebar { width: 355px !important; min-width: 355px !important; max-width: 355px !important; }
+  .sidebar { width: 335px !important; min-width: 335px !important; max-width: 335px !important; }
 }
 .app-shell.sb-collapsed .sidebar {
   width: 0 !important; min-width: 0 !important; max-width: 0 !important;
   border-right: 0 !important; overflow: hidden !important;
 }
 
-/* Theme toggle button styling */
+/* Theme toggle button styling (Sleek Pill) */
 .ksp-theme-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   background: var(--panel2, #1e293b); border: 1px solid var(--border, #2d3b4e);
-  color: var(--text, #e2e8f0); border-radius: 6px; padding: 3px 9px;
-  font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  color: var(--text, #e2e8f0); border-radius: 999px !important; padding: 5px 12px;
+  font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
   transition: .15s; white-space: nowrap;
 }
 .ksp-theme-btn:hover { border-color: var(--accent, #38bdf8); }
@@ -38,20 +158,20 @@ html, body {
 /* Mobile drawer backdrop */
 .ksp-mobile-backdrop {
   display: none; position: fixed; inset: 0; z-index: 95;
-  background: rgba(2, 6, 23, .6); backdrop-filter: blur(2px);
+  background: rgba(2, 6, 23, .55); backdrop-filter: blur(3px);
 }
 .ksp-mobile-backdrop.open { display: block; }
 
 /* ==========================================================================
-   2. LIGHT MODE (html[data-theme="light"])
+   2. CLEAN ENTERPRISE LIGHT MODE (html[data-theme="light"])
    ========================================================================== */
 html[data-theme="light"] {
-  --bg: #f1f5f9;
+  --bg: #f8fafc;
   --panel: #ffffff;
-  --panel2: #f8fafc;
-  --border: #cbd5e1;
+  --panel2: #f1f5f9;
+  --border: #e2e8f0;
   --text: #0f172a;
-  --muted: #475569;
+  --muted: #64748b;
   --accent: #0284c7;
   --primary: #0284c7;
   --primary-hover: #0369a1;
@@ -64,8 +184,37 @@ html[data-theme="light"] {
 }
 
 html[data-theme="light"] body {
-  background: var(--bg) !important;
+  background: #f8fafc !important;
   color: var(--text) !important;
+}
+html[data-theme="light"] .section-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .05), 0 4px 16px rgba(15, 23, 42, .04) !important;
+  border-color: #e2e8f0 !important;
+}
+html[data-theme="light"] .main-area,
+html[data-theme="light"] .workspace-scroll,
+html[data-theme="light"] .table-wrap,
+html[data-theme="light"] .schedule-view {
+  background: #f8fafc !important;
+}
+html[data-theme="light"] .data-table th,
+html[data-theme="light"] .queue-table th,
+html[data-theme="light"] .items-table th,
+html[data-theme="light"] .sch-table th,
+html[data-theme="light"] .popup-box th {
+  background: #f8fafc !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
+}
+html[data-theme="light"] .ksp-theme-btn {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+}
+html[data-theme="light"] .ksp-theme-btn:hover {
+  border-color: #0284c7 !important;
+  color: #0284c7 !important;
 }
 
 /* Portal & Admin boxes */
@@ -169,14 +318,14 @@ html[data-theme="light"] .main-area,
 html[data-theme="light"] .workspace-scroll,
 html[data-theme="light"] .table-wrap,
 html[data-theme="light"] .schedule-view {
-  background: #f1f5f9 !important;
+  background: #f8fafc !important;
 }
 html[data-theme="light"] .toolbar,
 html[data-theme="light"] .view-tabs,
 html[data-theme="light"] .filter-bar,
 html[data-theme="light"] .sch-bar {
   background: #ffffff !important;
-  border-color: #cbd5e1 !important;
+  border-color: #e2e8f0 !important;
 }
 html[data-theme="light"] .vtab { color: #475569; }
 html[data-theme="light"] .pill {
@@ -258,9 +407,9 @@ html[data-theme="light"] .queue-table th,
 html[data-theme="light"] .items-table th,
 html[data-theme="light"] .sch-table th,
 html[data-theme="light"] .popup-box th {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
 }
 html[data-theme="light"] .data-table td,
 html[data-theme="light"] .queue-table td,
@@ -274,7 +423,7 @@ html[data-theme="light"] .popup-box td {
 html[data-theme="light"] .data-table tbody tr:hover td,
 html[data-theme="light"] .queue-table tbody tr:hover td,
 html[data-theme="light"] .sch-table tbody tr:hover td {
-  background: #f1f5f9 !important;
+  background: #f8fafc !important;
 }
 html[data-theme="light"] .sch-table td div[style*="color:#fff"] { color: #0f172a !important; }
 html[data-theme="light"] .sch-table td[style*="color:#fff"] { color: #0f172a !important; }
@@ -607,10 +756,30 @@ html[data-theme="light"] #mpTable tr.grp td span { background: #dbeafe !importan
     font-size: 15px !important;
   }
 
-  /* Smooth touch scroll on all tables */
+  /* Smooth touch scroll on all tables + sticky first Action column on mobile */
   .table-wrap, .sch-table-wrap, .queue-table-wrap, .items-table-wrap, .table-scroll {
     -webkit-overflow-scrolling: touch;
     overflow-x: auto !important;
+  }
+  .data-table th:first-child,
+  .data-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--panel, #111827);
+    box-shadow: 2px 0 8px rgba(0, 0, 0, .24);
+  }
+  .data-table th:first-child {
+    z-index: 5;
+    background: var(--panel2, #1e293b);
+  }
+  html[data-theme="light"] .data-table th:first-child {
+    background: #f8fafc !important;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, .08);
+  }
+  html[data-theme="light"] .data-table td:first-child {
+    background: #ffffff !important;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, .08);
   }
 
   /* On mobile Master Plan, unfreeze non-Item columns so user can see project numbers */
