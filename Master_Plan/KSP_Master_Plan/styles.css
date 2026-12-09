@@ -607,3 +607,20 @@ html, body {
   .pr-tbl td.r { text-align: right; font-variant-numeric: tabular-nums; }
   .pr-tbl td.neg { color: #dc2626; font-weight: 700; }
 }
+
+/* ===== Expand Project Columns & CO Detail Lines ===== */
+.prj-w-ctrl {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 6px; font-size: 11px;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.prj-w-ctrl .btn { padding: 1px 7px !important; min-width: 22px; line-height: 1.3; }
+#btnExpandProjects.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+.co-lines-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.co-lines-head { padding: 8px 12px; background: var(--panel2); font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.co-lines-scroll { max-height: 240px; overflow-y: auto; }
+.co-lines-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.co-lines-tbl th, .co-lines-tbl td { padding: 7px 9px; border-top: 1px solid var(--border); text-align: left; }
+.co-lines-tbl th { background: rgba(15,23,42,.45); color: var(--muted); font-size: 11px; position: sticky; top: 0; }
+html[data-theme="light"] .co-lines-tbl th { background: #f8fafc; color: #64748b; }

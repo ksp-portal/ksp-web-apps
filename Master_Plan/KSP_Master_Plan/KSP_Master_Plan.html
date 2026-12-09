@@ -68,10 +68,9 @@
         </div>
 
         <label class="field-label" data-i18n="lblPlanMode">มุมมองแผน (Planning Mode)</label>
-        <div class="seg-group seg-3" id="modeGroup">
+        <div class="seg-group" id="modeGroup">
           <button type="button" class="seg-btn active" data-mode="project">Project</button>
           <button type="button" class="seg-btn" data-mode="co">CO</button>
-          <button type="button" class="seg-btn" data-mode="ci">CI</button>
         </div>
       </div>
 
@@ -196,6 +195,12 @@
           <input type="checkbox" id="chkFreezeAll" checked>
           <span data-i18n="lblFreezeAll">ตรึงคอลัมน์สรุป</span>
         </label>
+        <button type="button" class="btn btn-xs" id="btnExpandProjects" title="ย่อฝั่งสรุปเพื่อขยายพื้นที่ดูคอลัมน์โปรเจกต์ให้กว้างขึ้น">↔️ ขยายฝั่งโปรเจกต์</button>
+        <span class="prj-w-ctrl" id="prjWCtrl" title="ปรับความกว้างช่องโปรเจกต์">
+          <button type="button" class="btn btn-xs" id="btnPrjWMinus">−</button>
+          <span id="prjWLabel">148px</span>
+          <button type="button" class="btn btn-xs" id="btnPrjWPlus">+</button>
+        </span>
         <span class="info-text" id="statusLine"></span>
       </div>
     </header>
@@ -365,7 +370,7 @@
 
 <!-- ==================== STRUCTURED PROJECT SCHEDULE MODAL ==================== -->
 <div id="scheduleModal" class="modal-backdrop hidden">
-  <div class="modal-card" style="width:min(620px,100%)">
+  <div class="modal-card" style="width:min(820px,100%)">
     <div class="modal-head">
       <div>
         <div class="modal-title" id="schModTitle">📅 กำหนดวันส่งงานโปรเจกต์</div>
@@ -415,6 +420,8 @@
         <label class="field-label" style="color:#fde68a" data-i18n="schLblReason">⚠️ เหตุผลการเลื่อน/เปลี่ยนวันส่ง (บันทึกในประวัติอัตโนมัติ)</label>
         <input type="text" id="schInReason" class="form-ctrl" maxlength="200" placeholder="เช่น ลูกค้าขอเลื่อนหน้างานยังไม่พร้อม / รออะไหล่นำเข้า">
       </div>
+
+      <div id="coLinesWrap" class="co-lines-box hidden"></div>
 
       <div id="schHistWrap" class="sch-hist-wrap hidden">
         <div class="field-label" data-i18n="schLblHistory">🕒 ประวัติการแก้ไขกำหนดส่ง (Change Log)</div>
