@@ -1787,40 +1787,53 @@
   function buildEngBoqModalHtml(rec, items) {
     if (!items || !items.length) return '';
     const total = calcEngineeringTotal(items);
+    const confirmedCount = items.filter((it) => !!it.purch_confirmed).length;
+    const allConfirmed = confirmedCount === items.length;
     const metaBadges = [];
+    metaBadges.push(
+      `<span class="status-badge ${allConfirmed ? 'st-COMPLETED' : 'st-REVIEWING'}" style="font-size:11.5px;">` +
+      `${allConfirmed ? '✅' : '⏳'} ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${items.length} ${esc(t('purchSummaryUnit'))}</span>`
+    );
     if (rec.boq_no) metaBadges.push(`<span>${esc(t('lblBoqNo'))}: <b style="color:#fff">${esc(rec.boq_no)}</b></span>`);
     if (rec.quotation_no) metaBadges.push(`<span>${esc(t('lblQuoteNo'))}: <b style="color:#fff">${esc(rec.quotation_no)}</b></span>`);
     return `
       <div class="modal-sec">
         <div class="modal-sec-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span>🛠️ ${esc(t('engBoqTitle'))} (${items.length})</span>
-          ${metaBadges.length ? `<span style="font-size:12px; font-weight:500; color:var(--muted); display:flex; gap:14px;">${metaBadges.join('')}</span>` : ''}
+          <span style="font-size:12px; font-weight:500; color:var(--muted); display:flex; align-items:center; gap:12px; flex-wrap:wrap;">${metaBadges.join('')}</span>
         </div>
         <div class="items-table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th style="width:42px; text-align:center">#</th>
-                <th style="width:160px">${esc(t('thEngItem'))}</th>
+                <th style="width:155px">${esc(t('thEngItem'))}</th>
                 <th>${esc(t('thEngDesc'))}</th>
-                <th style="width:90px; text-align:right">${esc(t('thEngQty'))}</th>
-                <th style="width:80px; text-align:center">${esc(t('thEngUm'))}</th>
+                <th style="width:82px; text-align:right">${esc(t('thEngQty'))}</th>
+                <th style="width:72px; text-align:center">${esc(t('thEngUm'))}</th>
+                <th style="width:150px; text-align:center">${esc(t('thEngPurchStatus'))}</th>
               </tr>
             </thead>
             <tbody>
-              ${items.map((it, i) => `
-                <tr>
-                  <td style="text-align:center; color:var(--muted)">${i + 1}</td>
-                  <td style="font-weight:600; color:#bae6fd">${esc(it.item || it.item_code || '-')}</td>
-                  <td>${esc(it.desc || it.description || '-')}</td>
-                  <td style="text-align:right; font-variant-numeric:tabular-nums">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>
-                  <td style="text-align:center">${esc(it.um || it.u_m || it.unit || '-')}</td>
-                </tr>
-              `).join('')}
+              ${items.map((it, i) => {
+                const ok = !!it.purch_confirmed;
+                return `
+                  <tr>
+                    <td style="text-align:center; color:var(--muted)">${i + 1}</td>
+                    <td style="font-weight:600; color:#bae6fd">${esc(it.item || it.item_code || '-')}</td>
+                    <td>${esc(it.desc || it.description || '-')}</td>
+                    <td style="text-align:right; font-variant-numeric:tabular-nums">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>
+                    <td style="text-align:center">${esc(it.um || it.u_m || it.unit || '-')}</td>
+                    <td style="text-align:center; white-space:nowrap">
+                      <span class="status-badge ${ok ? 'st-COMPLETED' : 'st-REVIEWING'}">${esc(ok ? t('purchConfirmedBadge') : t('purchPendingBadge'))}</span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
             <tfoot>
               <tr style="background:rgba(2,132,199,.18); border-top:1px solid var(--accent);">
-                <td colspan="3" style="text-align:right; font-weight:700; color:#fff; padding:9px 10px;">${esc(t('lblGrandTotal'))}</td>
+                <td colspan="4" style="text-align:right; font-weight:700; color:#fff; padding:9px 10px;">${esc(t('lblGrandTotal'))}</td>
                 <td colspan="2" style="text-align:right; font-weight:800; font-size:15px; color:#86efac; padding:9px 10px; font-variant-numeric:tabular-nums;">${fmtMoney(total)}</td>
               </tr>
             </tfoot>
@@ -1833,6 +1846,7 @@
   function buildEngBoqPreviewHtml(rec, items) {
     if (!items || !items.length) return '';
     const total = calcEngineeringTotal(items);
+    const confirmedCount = items.filter((it) => !!it.purch_confirmed).length;
     const metaHtml = (rec.boq_no || rec.quotation_no) ? `
       <table class="doc-table" style="margin-bottom:6px">
         <tr>
@@ -1841,32 +1855,37 @@
         </tr>
       </table>` : '';
     return `
-      <div class="doc-sec-title">${esc(t('engBoqTitle'))} (${items.length})</div>
+      <div class="doc-sec-title">${esc(t('engBoqTitle'))} (${items.length}) — ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${items.length} ${esc(t('purchSummaryUnit'))}</div>
       ${metaHtml}
       <table class="doc-table">
         <thead>
           <tr>
             <th style="width:6%; text-align:center">#</th>
-            <th style="width:20%">${esc(t('thEngItem'))}</th>
+            <th style="width:18%">${esc(t('thEngItem'))}</th>
             <th>${esc(t('thEngDesc'))}</th>
-            <th style="width:11%; text-align:right">${esc(t('thEngQty'))}</th>
-            <th style="width:11%; text-align:center">${esc(t('thEngUm'))}</th>
+            <th style="width:10%; text-align:right">${esc(t('thEngQty'))}</th>
+            <th style="width:10%; text-align:center">${esc(t('thEngUm'))}</th>
+            <th style="width:18%; text-align:center">${esc(t('thEngPurchStatus'))}</th>
           </tr>
         </thead>
         <tbody>
-          ${items.map((it, i) => `
-            <tr>
-              <td style="text-align:center">${i + 1}</td>
-              <td>${esc(it.item || it.item_code || '-')}</td>
-              <td>${esc(it.desc || it.description || '-')}</td>
-              <td style="text-align:right">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>
-              <td style="text-align:center">${esc(it.um || it.u_m || it.unit || '-')}</td>
-            </tr>
-          `).join('')}
+          ${items.map((it, i) => {
+            const ok = !!it.purch_confirmed;
+            return `
+              <tr>
+                <td style="text-align:center">${i + 1}</td>
+                <td>${esc(it.item || it.item_code || '-')}</td>
+                <td>${esc(it.desc || it.description || '-')}</td>
+                <td style="text-align:right">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>
+                <td style="text-align:center">${esc(it.um || it.u_m || it.unit || '-')}</td>
+                <td style="text-align:center; font-weight:700; color:${ok ? '#15803d' : '#b45309'}">${esc(ok ? t('purchConfirmedBadge') : t('purchPendingBadge'))}</td>
+              </tr>
+            `;
+          }).join('')}
         </tbody>
         <tfoot>
           <tr style="background:#f0f9ff; font-weight:800;">
-            <td colspan="3" style="text-align:right; color:#0c4a6e;">${esc(t('lblGrandTotal'))}</td>
+            <td colspan="4" style="text-align:right; color:#0c4a6e;">${esc(t('lblGrandTotal'))}</td>
             <td colspan="2" style="text-align:right; color:#0c4a6e; font-size:13px;">${fmtMoney(total)}</td>
           </tr>
         </tfoot>
