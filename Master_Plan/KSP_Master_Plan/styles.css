@@ -624,3 +624,37 @@ html, body {
 .co-lines-tbl th, .co-lines-tbl td { padding: 7px 9px; border-top: 1px solid var(--border); text-align: left; }
 .co-lines-tbl th { background: rgba(15,23,42,.45); color: var(--muted); font-size: 11px; position: sticky; top: 0; }
 html[data-theme="light"] .co-lines-tbl th { background: #f8fafc; color: #64748b; }
+
+/* ===== Draggable Blue Freeze Divider Line ===== */
+#mpTable th.fz-shadow { overflow: visible; }
+.fz-drag-handle {
+  position: absolute; top: 0; right: -6px; bottom: 0; width: 12px;
+  cursor: col-resize; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  user-select: none; touch-action: none;
+}
+.fz-drag-handle::after {
+  content: '⋮';
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 12px; height: 28px; border-radius: 999px;
+  background: #0284c7; color: #fff; font-size: 12px; font-weight: 900;
+  box-shadow: 0 2px 8px rgba(2,132,199,.55);
+  transition: transform .12s ease, background .12s ease;
+}
+.fz-drag-handle:hover::after,
+body.fz-dragging .fz-drag-handle::after {
+  background: #38bdf8; transform: scale(1.12);
+}
+body.fz-dragging { cursor: col-resize !important; user-select: none !important; }
+#fzDragGuide {
+  position: fixed; top: 0; bottom: 0; width: 3px;
+  background: #0284c7; box-shadow: 0 0 12px rgba(2,132,199,.75);
+  z-index: 999; pointer-events: none; display: none;
+}
+#fzDragTip {
+  position: fixed; top: 12px; transform: translateX(-50%);
+  background: #0f172a; color: #fff; border: 1px solid #38bdf8;
+  border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700;
+  white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  z-index: 1000; pointer-events: none; display: none;
+}

@@ -8,9 +8,14 @@
   var OVERSCAN = 14;
   // Item, Desc, U/M, Source, Stock, AllowProd, PO, PR, Job, Total, OrderNeed, NotEnough
   var FIXED_W = [118, 270, 54, 98, 72, 74, 66, 64, 66, 74, 82, 84];
+  var FIXED_NAMES = ['Item', 'Description', 'U/M', 'Source', 'Stock', 'Allow Prod', 'PO', 'PR', 'Job', 'Total', 'Order Need', 'Not Enough'];
   var PRJ_W_STEPS = [115, 148, 185, 230, 280];
   var PRJ_W = parseInt(localStorage.getItem('ksp_mp_prj_w'), 10) || 148;
-  var expandProjects = false;
+  var freezeEndIdx = (function () {
+    var v = parseInt(localStorage.getItem('ksp_mp_freeze_idx'), 10);
+    return (isFinite(v) && v >= 0 && v < FIXED_W.length) ? v : (FIXED_W.length - 1);
+  })();
+  var expandProjects = freezeEndIdx <= 1;
 
   var authMode = 'open';
   var session = null;
@@ -552,7 +557,7 @@
 
   function calcFreezeOffsets() {
     var fw = getEffectiveFixedW();
-    var maxIdx = (freezeAll && !expandProjects) ? fw.length - 1 : 1; // freeze Item + Desc when expanded/compact
+    var maxIdx = Math.max(0, Math.min(fw.length - 1, freezeEndIdx));
     var offsets = [], acc = 0;
     for (var i = 0; i < fw.length; i++) {
       offsets.push(i <= maxIdx ? acc : null);
@@ -567,9 +572,10 @@
     var isFz = fz.offsets[idx] !== null;
     var st = isFz ? ' style="left:' + fz.offsets[idx] + 'px"' : '';
     var cls = 'hc' + (isFz ? ' fz' : '') + (idx === fz.lastFz ? ' fz-shadow' : '');
+    var handle = (idx === fz.lastFz) ? '<span class="fz-drag-handle" title="ลากซ้าย-ขวาเพื่อเลื่อนเส้นแบ่งขยายฝั่งโปรเจกต์"></span>' : '';
     return '<th class="' + cls + '"' + st + (title ? ' title="' + esc(title) + '"' : '') + '>' +
       '<span>' + label + (isSort ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</span>' +
-      '<span class="fb' + (on ? ' on' : '') + '" data-col="' + k + '">▾</span></th>';
+      '<span class="fb' + (on ? ' on' : '') + '" data-col="' + k + '">▾</span>' + handle + '</th>';
   }
 
   function dueLabel(p) {
@@ -706,7 +712,7 @@
     var vh = wrap.clientHeight || 800;
     var first = Math.max(0, Math.floor(wrap.scrollTop / ROW_H) - OVERSCAN);
     var last = Math.min(disp.length, Math.ceil((wrap.scrollTop + vh) / ROW_H) + OVERSCAN);
-    var rk = first + '-' + last + '-' + disp.length + '-' + freezeAll + '-' + expandProjects + '-' + PRJ_W;
+    var rk = first + '-' + last + '-' + disp.length + '-' + freezeEndIdx + '-' + expandProjects + '-' + PRJ_W;
     if (rk === lastRange) return;
     lastRange = rk;
 
@@ -1540,44 +1546,97 @@
       var collapsed = $('appShell').classList.toggle('sb-collapsed');
       $('btnToggleSidebar').textContent = collapsed ? '▶' : '◀';
     };
-    $('chkFreezeAll').onchange = function () {
-      freezeAll = this.checked;
-      if (freezeAll) {
-        expandProjects = false;
-        if ($('btnExpandProjects')) {
-          $('btnExpandProjects').classList.remove('active');
-          $('btnExpandProjects').textContent = '↔️ ขยายฝั่งโปรเจกต์';
+    function applyFreezeEnd(nextIdx, autoScrollToProjects) {
+      var prevIdx = freezeEndIdx;
+      freezeEndIdx = Math.max(0, Math.min(FIXED_W.length - 1, nextIdx));
+      localStorage.setItem('ksp_mp_freeze_idx', String(freezeEndIdx));
+      expandProjects = freezeEndIdx <= 1;
+      freezeAll = freezeEndIdx >= FIXED_W.length - 1;
+      $('chkFreezeAll').checked = freezeAll;
+      if ($('btnExpandProjects')) {
+        $('btnExpandProjects').classList.toggle('active', expandProjects);
+        $('btnExpandProjects').textContent = expandProjects ? '↔️ แสดงสรุปเต็ม' : '↔️ ขยายฝั่งโปรเจกต์';
+      }
+      render(false);
+      if (autoScrollToProjects && $('tableWrap')) {
+        var fw = getEffectiveFixedW();
+        if (freezeEndIdx < prevIdx) {
+          var skipW = fw.slice(freezeEndIdx + 1).reduce(function (a, b) { return a + b; }, 0);
+          $('tableWrap').scrollLeft = skipW;
+        } else if (freezeEndIdx >= fw.length - 1) {
+          $('tableWrap').scrollLeft = 0;
         }
       }
-      render(true);
+    }
+
+    $('chkFreezeAll').checked = freezeEndIdx >= FIXED_W.length - 1;
+    $('chkFreezeAll').onchange = function () {
+      applyFreezeEnd(this.checked ? (FIXED_W.length - 1) : 1, true);
     };
     $('chkSortByDue').onchange = function () { sortByDue = this.checked; applyFilter(true); };
 
     // 1-click Expand Project Area + Project Column Width (+/-)
     if ($('prjWLabel')) $('prjWLabel').textContent = PRJ_W + 'px';
     if ($('btnExpandProjects')) {
+      $('btnExpandProjects').classList.toggle('active', expandProjects);
+      $('btnExpandProjects').textContent = expandProjects ? '↔️ แสดงสรุปเต็ม' : '↔️ ขยายฝั่งโปรเจกต์';
       $('btnExpandProjects').onclick = function () {
-        expandProjects = !expandProjects;
-        this.classList.toggle('active', expandProjects);
-        this.textContent = expandProjects ? '↔️ แสดงสรุปเต็ม' : '↔️ ขยายฝั่งโปรเจกต์';
-        if (expandProjects) {
-          freezeAll = false;
-          $('chkFreezeAll').checked = false;
-        } else {
-          freezeAll = true;
-          $('chkFreezeAll').checked = true;
-        }
-        render(false);
-        if (expandProjects && $('tableWrap')) {
-          // Scroll directly to show Project columns right after Item + Desc
-          var fw = getEffectiveFixedW();
-          var skipW = fw.slice(2).reduce(function (a, b) { return a + b; }, 0);
-          $('tableWrap').scrollLeft = skipW;
-        } else if ($('tableWrap')) {
-          $('tableWrap').scrollLeft = 0;
-        }
+        applyFreezeEnd(expandProjects ? (FIXED_W.length - 1) : 1, true);
       };
     }
+
+    // Draggable blue vertical freeze divider line (like Excel Split/Freeze)
+    $('mpTable').addEventListener('pointerdown', function (e) {
+      var handle = e.target.closest('.fz-drag-handle');
+      if (!handle) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var wrap = $('tableWrap');
+      var wrapRect = wrap.getBoundingClientRect();
+      var fw = getEffectiveFixedW();
+      var edges = [];
+      var acc = 0;
+      for (var i = 0; i < fw.length; i++) { acc += fw[i]; edges.push(acc); }
+
+      var guide = $('fzDragGuide');
+      var tip = $('fzDragTip');
+      var snapped = freezeEndIdx;
+      document.body.classList.add('fz-dragging');
+
+      function updateGuide(clientX) {
+        var relX = clientX - wrapRect.left;
+        var bestIdx = 0, bestDist = Infinity;
+        for (var j = 0; j < edges.length; j++) {
+          var dist = Math.abs(relX - edges[j]);
+          if (dist < bestDist) { bestDist = dist; bestIdx = j; }
+        }
+        snapped = bestIdx;
+        var lineX = Math.max(wrapRect.left + 80, Math.min(window.innerWidth - 20, wrapRect.left + edges[bestIdx]));
+        guide.style.left = lineX + 'px';
+        guide.style.top = wrapRect.top + 'px';
+        guide.style.height = wrapRect.height + 'px';
+        guide.style.display = 'block';
+        tip.textContent = '↔️ ตรึงถึง: ' + FIXED_NAMES[bestIdx] + ' (' + (bestIdx + 1) + ' คอลัมน์)';
+        tip.style.left = Math.max(120, Math.min(window.innerWidth - 120, lineX)) + 'px';
+        tip.style.top = Math.max(8, wrapRect.top + 8) + 'px';
+        tip.style.display = 'block';
+      }
+
+      updateGuide(e.clientX);
+      function onMove(ev) { updateGuide(ev.clientX); }
+      function onUp() {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        document.body.classList.remove('fz-dragging');
+        guide.style.display = 'none';
+        tip.style.display = 'none';
+        if (snapped !== freezeEndIdx) applyFreezeEnd(snapped, true);
+      }
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
     function setPrjWidth(nextW) {
       PRJ_W = nextW;
       localStorage.setItem('ksp_mp_prj_w', String(PRJ_W));
