@@ -14,6 +14,20 @@
   function shortDate(s) {
     return String(s || '').trim().replace(/\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?$/i, '');
   }
+  function isoDate(s) {
+    var str = shortDate(s);
+    if (!str) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    var m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (m) {
+      var mm = parseInt(m[1], 10), dd = parseInt(m[2], 10), yy = parseInt(m[3], 10);
+      if (mm > 12 && dd <= 12) { var tmp = mm; mm = dd; dd = tmp; }
+      if (yy >= 2000 && yy <= 2099 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        return yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+      }
+    }
+    return '';
+  }
   function statusTokens(s) {
     var t = String(s || '').replace(/[()]/g, '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     return t.length ? t : ['(blank)'];
@@ -83,7 +97,10 @@
 
   function detectFileRole(filename) {
     var n = String(filename || '').toLowerCase();
+    if (n.indexOf('kspprojects') >= 0 || n.indexOf('ksp_projects') >= 0) return 'project_meta';
     if (n.indexOf('project') >= 0) return 'project';
+    if (n.indexOf('coline') >= 0 || n.indexOf('co_line') >= 0) return 'co_line';
+    if (n.indexOf('kspco') >= 0 || n.indexOf('ksp_co') >= 0) return 'co_header';
     if (n.indexOf('itemstock') >= 0 || n.indexOf('item_stock') >= 0 || n.indexOf('stock') >= 0) return 'stock';
     if (n.indexOf('kspitem') >= 0 || n.indexOf('ksp_item') >= 0) return 'item';
     if (n.indexOf('ksppo') >= 0 || n.indexOf('_po') >= 0 || /^po\.csv$/.test(n)) return 'po';
@@ -102,26 +119,27 @@
   }
 
   async function buildSnapshotFromFiles(fileMap, onProgress) {
-    if (!fileMap.project) throw new Error('Missing Z_Project_HCM.csv');
+    if (!fileMap.project) throw new Error('Missing Z_Project_*.csv');
     var prog = onProgress || function () {};
 
-    prog('1/6 Parsing Z_Project_HCM.csv ...');
+    prog('1/8 Parsing ' + fileMap.project.name + ' ...');
     var prjCsv = parseCSV(await readFileText(fileMap.project));
     var h = prjCsv.h;
     var cPrj = colIdx(h, ['project']);
     var cDesc = colIdx(h, ['description']);
     var cSt = colIdx(h, ['status']);
-    var cCust = colIdx(h, ['name']);
+    var cEnd = colIdx(h, ['end_date', 'enddate']);
+    var cCust = colIdx(h, ['name', 'customername']);
     var cTask = colIdx(h, ['task']);
     var cItem = colIdx(h, ['item']);
     var cIDesc = colIdx(h, ['item_description']);
     var cQty = colIdx(h, ['qty']);
     var cUm = colIdx(h, ['u_m', 'u/m']);
     var cIss = colIdx(h, ['qty_issued']);
-    if (cPrj < 0 || cItem < 0 || cQty < 0) throw new Error('Invalid Z_Project_HCM.csv headers');
+    if (cPrj < 0 || cItem < 0 || cQty < 0) throw new Error('Invalid Z_Project_*.csv headers');
 
     var projects = [], pIndex = {}, tasks = [], taskIdx = {}, data = {};
-    var rowsOk = 0, totalRows = prjCsv.rows.length;
+    var rowsOk = 0, totalRows = prjCsv.rows.length, coCount = 0;
 
     for (var i = 0; i < totalRows; i++) {
       var r = prjCsv.rows[i];
@@ -134,12 +152,16 @@
         pIndex[pk] = projects.length;
         projects.push({
           no: pno,
+          type: 'project',
           status: st,
           st: statusTokens(st),
           desc: cDesc >= 0 ? String(r[cDesc] || '').trim() : '',
           cust: cCust >= 0 ? String(r[cCust] || '').trim() : '',
-          due: ''
+          due: cEnd >= 0 ? isoDate(r[cEnd]) : ''
         });
+      } else if (cEnd >= 0 && !projects[pIndex[pk]].due) {
+        var ed = isoDate(r[cEnd]);
+        if (ed) projects[pIndex[pk]].due = ed;
       }
       var code = String(r[cItem] || '').trim();
       if (!code) continue;
@@ -168,9 +190,129 @@
       }
     }
 
+    // 1b. Project Master Metadata (Z_KSPProjects_*.csv)
+    if (fileMap.project_meta) {
+      prog('2/8 Parsing ' + fileMap.project_meta.name + ' ...');
+      var pmCsv = parseCSV(await readFileText(fileMap.project_meta));
+      var pmPrj = colIdx(pmCsv.h, ['project']);
+      var pmDesc = colIdx(pmCsv.h, ['description']);
+      var pmCust = colIdx(pmCsv.h, ['customername', 'customer_name', 'name']);
+      var pmEnd = colIdx(pmCsv.h, ['enddate', 'end_date']);
+      var pmStart = colIdx(pmCsv.h, ['startdate', 'start_date', 'date']);
+      var pmEst = colIdx(pmCsv.h, ['estimateproject', 'estimate_project']);
+      if (pmPrj >= 0) {
+        for (var pm = 0; pm < pmCsv.rows.length; pm++) {
+          var pmr = pmCsv.rows[pm];
+          var pmk = key(pmr[pmPrj]);
+          if (!(pmk in pIndex)) continue;
+          var targetP = projects[pIndex[pmk]];
+          if (!targetP.due && pmEnd >= 0) targetP.due = isoDate(pmr[pmEnd]);
+          if (!targetP.desc && pmDesc >= 0 && pmr[pmDesc]) targetP.desc = String(pmr[pmDesc]).trim();
+          if (!targetP.cust && pmCust >= 0 && pmr[pmCust]) targetP.cust = String(pmr[pmCust]).trim();
+          if (pmStart >= 0 && pmr[pmStart]) targetP.start = isoDate(pmr[pmStart]);
+          if (pmEst >= 0 && pmr[pmEst]) targetP.est = String(pmr[pmEst]).trim();
+        }
+      }
+    }
+
+    // 1c. Customer Orders (Z_KSPCO_*.csv + Z_KSPCOLine_*.csv)
+    if (fileMap.co_line) {
+      var coHdrMap = {};
+      if (fileMap.co_header) {
+        prog('3/8 Parsing ' + fileMap.co_header.name + ' ...');
+        var chCsv = parseCSV(await readFileText(fileMap.co_header));
+        var chOrd = colIdx(chCsv.h, ['order']);
+        var chPo = colIdx(chCsv.h, ['customerpo', 'customer_po']);
+        var chAddr = colIdx(chCsv.h, ['address']);
+        var chDate = colIdx(chCsv.h, ['orderdate', 'order_date']);
+        var chSt = colIdx(chCsv.h, ['status']);
+        var chEst = colIdx(chCsv.h, ['estimate']);
+        if (chOrd >= 0) {
+          for (var ch = 0; ch < chCsv.rows.length; ch++) {
+            var chr = chCsv.rows[ch];
+            var ordNo = String(chr[chOrd] || '').trim();
+            if (!ordNo) continue;
+            coHdrMap[key(ordNo)] = {
+              po: chPo >= 0 ? String(chr[chPo] || '').trim() : '',
+              addr: chAddr >= 0 ? String(chr[chAddr] || '').trim() : '',
+              date: chDate >= 0 ? isoDate(chr[chDate]) : '',
+              st: chSt >= 0 ? String(chr[chSt] || '').trim() : '',
+              est: chEst >= 0 ? String(chr[chEst] || '').trim() : ''
+            };
+          }
+        }
+      }
+
+      prog('3/8 Parsing ' + fileMap.co_line.name + ' ...');
+      var clCsv = parseCSV(await readFileText(fileMap.co_line));
+      var clOrd = colIdx(clCsv.h, ['order']);
+      var clAddr = colIdx(clCsv.h, ['address']);
+      var clItem = colIdx(clCsv.h, ['item']);
+      var clDesc = colIdx(clCsv.h, ['description']);
+      var clQty = colIdx(clCsv.h, ['qty']);
+      var clUm = colIdx(clCsv.h, ['u_m', 'u/m']);
+      var clSt = colIdx(clCsv.h, ['status']);
+      var clReady = colIdx(clCsv.h, ['qtyready', 'qty_ready']);
+      var clDue = colIdx(clCsv.h, ['duedate', 'due_date']);
+      var CO_OPEN = { ordered: 1, planned: 1 };
+
+      if (clOrd >= 0 && clItem >= 0 && clQty >= 0) {
+        for (var ci = 0; ci < clCsv.rows.length; ci++) {
+          var clr = clCsv.rows[ci];
+          var lst = clSt >= 0 ? String(clr[clSt] || '').trim() : 'Ordered';
+          if (!CO_OPEN[lst.toLowerCase()]) continue;
+          var coRem = num(clr[clQty]) - (clReady >= 0 ? num(clr[clReady]) : 0);
+          if (coRem <= 1e-9) continue;
+          var rawOrd = String(clr[clOrd] || '').trim();
+          var coItem = String(clr[clItem] || '').trim();
+          if (!rawOrd || !coItem) continue;
+
+          var coKeyNo = 'CO:' + rawOrd;
+          var coPk = key(coKeyNo);
+          var hdr = coHdrMap[key(rawOrd)] || {};
+          var coDue = clDue >= 0 ? isoDate(clr[clDue]) : '';
+          var coAddr = (clAddr >= 0 && clr[clAddr]) ? String(clr[clAddr]).trim() : (hdr.addr || '');
+
+          if (!(coPk in pIndex)) {
+            pIndex[coPk] = projects.length;
+            coCount++;
+            projects.push({
+              no: coKeyNo,
+              type: 'co',
+              status: 'CO (' + lst + ')',
+              st: ['CO', lst],
+              desc: hdr.po ? ('PO: ' + hdr.po + (hdr.est ? ' · ' + hdr.est : '')) : (hdr.est || coAddr),
+              cust: coAddr,
+              due: coDue,
+              start: hdr.date || ''
+            });
+          } else if (coDue) {
+            var curDue = projects[pIndex[coPk]].due;
+            if (!curDue || coDue < curDue) projects[pIndex[coPk]].due = coDue;
+          }
+
+          var coIk = key(coItem);
+          var cd = data[coIk];
+          if (!cd) {
+            cd = data[coIk] = {
+              c: coItem,
+              d: clDesc >= 0 ? String(clr[clDesc] || '').trim() : '',
+              u: clUm >= 0 ? String(clr[clUm] || '').trim() : '',
+              src: '',
+              s: 0, f: 0, w: 0, po: 0, pr: 0,
+              q: {}, tk: {}, poMap: {}, prMap: {}, jobMap: {}, kset: false
+            };
+          }
+          var coPi = pIndex[coPk];
+          cd.q[coPi] = (cd.q[coPi] || 0) + coRem;
+          rowsOk++;
+        }
+      }
+    }
+
     // 2. Stock
     if (fileMap.stock) {
-      prog('2/6 Parsing Z_ItemStock_HCM.csv ...');
+      prog('4/8 Parsing ' + fileMap.stock.name + ' ...');
       var stkCsv = parseCSV(await readFileText(fileMap.stock));
       var sItem = colIdx(stkCsv.h, ['item']);
       var sQty = colIdx(stkCsv.h, ['location_on_hand']);
@@ -185,7 +327,7 @@
 
     // 3. KSP Item
     if (fileMap.item) {
-      prog('3/6 Parsing Z_KSPItem_HCM.csv ...');
+      prog('5/8 Parsing ' + fileMap.item.name + ' ...');
       var itCsv = parseCSV(await readFileText(fileMap.item));
       var kItem = colIdx(itCsv.h, ['item']);
       var kAlloc = colIdx(itCsv.h, ['allocated_to_prod']);
@@ -208,7 +350,7 @@
 
     // 4. PO
     if (fileMap.po) {
-      prog('4/6 Parsing Z_KSPPO_HCM.csv ...');
+      prog('6/8 Parsing ' + fileMap.po.name + ' ...');
       var poCsv = parseCSV(await readFileText(fileMap.po));
       var oNo = colIdx(poCsv.h, ['po']);
       var oItem = colIdx(poCsv.h, ['item']);
@@ -235,7 +377,7 @@
 
     // 5. PR
     if (fileMap.pr) {
-      prog('5/6 Parsing Z_KSPPR_HCM.csv ...');
+      prog('7/8 Parsing ' + fileMap.pr.name + ' ...');
       var prCsv = parseCSV(await readFileText(fileMap.pr));
       var qNo = colIdx(prCsv.h, ['pr']);
       var qItem = colIdx(prCsv.h, ['item1', 'item']);
@@ -260,7 +402,7 @@
 
     // 6. Job
     if (fileMap.job) {
-      prog('6/6 Parsing Z_KSPJob_HCM.csv ...');
+      prog('8/8 Parsing ' + fileMap.job.name + ' ...');
       var jbCsv = parseCSV(await readFileText(fileMap.job));
       var jNo = colIdx(jbCsv.h, ['job']);
       var jItem = colIdx(jbCsv.h, ['item']);
@@ -332,7 +474,7 @@
       projects: projects,
       items: items,
       tasks: tasks,
-      stats: { resourceRows: totalRows, resourceShown: rowsOk, items: items.length },
+      stats: { resourceRows: totalRows, resourceShown: rowsOk, items: items.length, coOrders: coCount },
       generatedAt: ts,
       source: 'Browser CSV Import'
     };

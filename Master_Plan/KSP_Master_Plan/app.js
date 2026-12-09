@@ -1023,12 +1023,15 @@
 
   /* ---------------- ERP CSV Import & Cloud Sync Modal ---------------- */
   var SLOTS = [
-    { key: 'project', base: 'Z_Project', req: true },
-    { key: 'stock',   base: 'Z_ItemStock', req: false },
-    { key: 'item',    base: 'Z_KSPItem', req: false },
-    { key: 'po',      base: 'Z_KSPPO', req: false },
-    { key: 'pr',      base: 'Z_KSPPR', req: false },
-    { key: 'job',     base: 'Z_KSPJob', req: false }
+    { key: 'project',      base: 'Z_Project',     req: true  },
+    { key: 'project_meta', base: 'Z_KSPProjects', req: false },
+    { key: 'stock',        base: 'Z_ItemStock',   req: false },
+    { key: 'item',         base: 'Z_KSPItem',     req: false },
+    { key: 'po',           base: 'Z_KSPPO',       req: false },
+    { key: 'pr',           base: 'Z_KSPPR',       req: false },
+    { key: 'job',          base: 'Z_KSPJob',      req: false },
+    { key: 'co_header',    base: 'Z_KSPCO',       req: false },
+    { key: 'co_line',      base: 'Z_KSPCOLine',   req: false }
   ];
 
   function detectFileSite(filename) {
@@ -1089,8 +1092,17 @@
   }
 
   async function handleIncomingFiles(fileList) {
-    Array.from(fileList || []).forEach(function (f) {
-      if (!/\.csv$/i.test(f.name)) return;
+    var csvs = Array.from(fileList || []).filter(function (f) { return /\.csv$/i.test(f.name); });
+    var hasCurSite = csvs.some(function (f) { return detectFileSite(f.name) === curSite; });
+    var skippedOther = 0;
+
+    csvs.forEach(function (f) {
+      var fs = detectFileSite(f.name);
+      // If user selected the whole folder containing both HCM & HAN files, auto-filter to current site
+      if (hasCurSite && fs && fs !== curSite) {
+        skippedOther++;
+        return;
+      }
       var role = KSP_MP_PARSER.detectFileRole(f.name);
       if (role) importFileMap[role] = f;
     });
@@ -1107,8 +1119,12 @@
         prog.textContent = '⏳ ' + msg;
       });
       var kb = (JSON.stringify(builtImportSnap).length / 1024).toFixed(1);
-      prog.innerHTML = '✅ <b>Ready [' + esc(curSite) + ']!</b> ' + builtImportSnap.projects.length + ' Projects · ' + builtImportSnap.items.length +
-        ' Items · ' + builtImportSnap.tasks.length + ' Tasks · Compact size: <b>' + kb + ' KB</b> (0 cost columns)';
+      var coCnt = (builtImportSnap.stats && builtImportSnap.stats.coOrders) || 0;
+      var prjOnly = builtImportSnap.projects.length - coCnt;
+      var skipNote = skippedOther ? (' · ข้ามไฟล์อีกสาขา ' + skippedOther + ' ไฟล์อัตโนมัติ') : '';
+      prog.innerHTML = '✅ <b>Ready [' + esc(curSite) + ']!</b> ' + prjOnly + ' Projects' +
+        (coCnt ? (' + ' + coCnt + ' CO') : '') + ' · ' + builtImportSnap.items.length +
+        ' Items · ' + builtImportSnap.tasks.length + ' Tasks · Compact size: <b>' + kb + ' KB</b> (0 cost columns)' + esc(skipNote);
       $('btnLoadLocalOnly').disabled = false;
       $('btnPublishCloud').disabled = hasMismatch || !(authMode === 'auth' && session && canEdit());
     } catch (e) {
