@@ -1599,7 +1599,7 @@
       e.preventDefault();
       e.stopPropagation();
       var wrap = $('tableWrap');
-      var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      var z = parseFloat(getComputedStyle(document.body).zoom) || parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
       var wrapRect = wrap.getBoundingClientRect();
       var wLeft = wrapRect.left / z;
       var wTop = wrapRect.top / z;

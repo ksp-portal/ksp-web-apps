@@ -12,25 +12,23 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Compact Desktop Scale (901px+): exact ~67-70% visual proportion at 100% browser zoom */
-@media (min-width: 901px) {
-  html {
-    zoom: 0.75;
-  }
+/* Compact Desktop Scale (769px+): exact ~67-70% visual proportion at 100% browser zoom */
+@media (min-width: 769px) {
   body {
-    min-height: 133.34vh !important;
+    zoom: 0.72;
+    min-height: 138.89vh !important;
   }
   .app-shell {
-    height: 133.34vh !important;
-    min-height: 133.34vh !important;
+    height: 138.89vh !important;
+    min-height: 138.89vh !important;
   }
   .sidebar, .main-area {
-    height: 133.34vh !important;
-    max-height: 133.34vh !important;
+    height: 138.89vh !important;
+    max-height: 138.89vh !important;
   }
   .modal-backdrop {
-    width: 133.34vw !important;
-    height: 133.34vh !important;
+    width: 138.89vw !important;
+    height: 138.89vh !important;
   }
   html, body { font-size: 13px; line-height: 1.45; }
   .sb-head { padding: 10px 11px !important; }
