@@ -767,6 +767,19 @@
     });
   }
 
+  function stripCommaNum(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    const cleaned = s.replace(/[₫$฿,\s]/g, '');
+    return isNaN(Number(cleaned)) ? s : cleaned;
+  }
+
+  function fmtCommaNum(v) {
+    const raw = stripCommaNum(v);
+    if (raw === '' || isNaN(Number(raw))) return v == null ? '' : String(v);
+    return Number(raw).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  }
+
   function renderPurchItemsTable() {
     const tb = $('purchItemsTbody');
     if (!tb) return;
@@ -852,9 +865,9 @@
             </div>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="7">
-            <input type="number" min="0" step="any" class="xl-inp xl-num purch-price-input ${hasPurchPrice ? 'has-val' : ''}"
-              data-pi-idx="${idx}" data-pi-field="purch_price"
-              value="${esc(it.purch_price)}" placeholder="${esc(t('phPurchPrice'))}">
+            <input type="text" inputmode="decimal" class="xl-inp xl-num purch-price-input ${hasPurchPrice ? 'has-val' : ''}"
+              data-pi-idx="${idx}" data-pi-field="purch_price" data-xl-comma="1"
+              value="${esc(fmtCommaNum(it.purch_price))}" placeholder="${esc(t('phPurchPrice'))}">
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="8">
             <input type="text" class="xl-inp purch-note-input"
@@ -876,13 +889,29 @@
     tb.innerHTML = htmlParts.join('');
 
     tb.querySelectorAll('input[data-pi-idx]').forEach((inp) => {
+      if (inp.dataset.xlComma === '1') {
+        inp.addEventListener('focus', (e) => {
+          const i = Number(e.target.dataset.piIdx);
+          const f = e.target.dataset.piField;
+          e.target.value = stripCommaNum(state.modalItems[i][f]);
+        });
+        inp.addEventListener('blur', (e) => {
+          const i = Number(e.target.dataset.piIdx);
+          const f = e.target.dataset.piField;
+          const clean = stripCommaNum(e.target.value);
+          state.modalItems[i][f] = clean;
+          e.target.value = fmtCommaNum(clean);
+          updatePurchItemsSummary();
+        });
+      }
       inp.addEventListener('input', (e) => {
         const i = Number(e.target.dataset.piIdx);
         const f = e.target.dataset.piField;
-        state.modalItems[i][f] = e.target.value;
+        const cleanVal = e.target.dataset.xlComma === '1' ? stripCommaNum(e.target.value) : e.target.value;
+        state.modalItems[i][f] = cleanVal;
         if (f === 'purch_price') {
-          const v = Number(e.target.value);
-          e.target.classList.toggle('has-val', e.target.value !== '' && !isNaN(v) && v > 0);
+          const v = Number(cleanVal);
+          e.target.classList.toggle('has-val', cleanVal !== '' && !isNaN(v) && v > 0);
         }
         updatePurchItemsSummary();
       });

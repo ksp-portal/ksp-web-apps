@@ -877,8 +877,16 @@
 
           <!-- ENGINEERING ITEM / COSTING TABLE (EXCEL GRID + TASK GROUPING) -->
           <div class="eng-items-head">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <div class="eng-items-title">${esc(t('engItemsTitle'))}</div>
+              ${editable ? `
+                <select id="erpPullSite" class="btn btn-xs" style="padding:3px 8px; font-weight:700;" title="เลือกฐานข้อมูล ERP (BD / HD)">
+                  <option value="ALL" ${state.erpSite === 'ALL' ? 'selected' : ''}>ERP: ALL (BD+HD)</option>
+                  <option value="BD" ${state.erpSite === 'BD' ? 'selected' : ''}>ERP: BD (Binh Duong)</option>
+                  <option value="HD" ${state.erpSite === 'HD' ? 'selected' : ''}>ERP: HD (Hai Duong)</option>
+                </select>
+                <button type="button" class="btn btn-xs" id="btnPullErpCosts" title="ดึง U/M, Unit Cost, Current Cost จากฐานข้อมูล ERP ตามรหัส Item ในตาราง">🔄 ดึง U/M &amp; ต้นทุน ERP</button>
+              ` : ''}
             </div>
             ${editable ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -992,10 +1000,20 @@
         getRows: () => state.modalEngItems,
         setRows: (next) => { state.modalEngItems = next; },
         createEmptyRow: makeEmptyEngRow,
-        onMutate: () => { renderEngItemsTable(editable); }
+        onMutate: (reason) => {
+          renderEngItemsTable(editable);
+          if (reason === 'paste') pullErpCostsForRows(editable, true);
+        }
       });
     }
     renderEngItemsTable(editable);
+
+    if ($('erpPullSite')) {
+      $('erpPullSite').addEventListener('change', (e) => { state.erpSite = e.target.value; });
+    }
+    if ($('btnPullErpCosts')) {
+      $('btnPullErpCosts').addEventListener('click', () => pullErpCostsForRows(editable, false));
+    }
 
     if ($('btnAddEngTask')) {
       $('btnAddEngTask').addEventListener('click', () => {
@@ -1461,6 +1479,94 @@
     }
   }
 
+  const erpExactCache = {};
+
+  function stripCommaNum(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    const cleaned = s.replace(/[₫$฿,\s]/g, '');
+    return isNaN(Number(cleaned)) ? s : cleaned;
+  }
+
+  function fmtCommaNum(v) {
+    const raw = stripCommaNum(v);
+    if (raw === '' || isNaN(Number(raw))) return v == null ? '' : String(v);
+    const n = Number(raw);
+    return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  }
+
+  async function pullErpCostsForRows(editable, onlyMissing) {
+    if (!editable) return;
+    const site = ($('erpPullSite') && $('erpPullSite').value) || state.erpSite || 'ALL';
+    const targets = [];
+    state.modalEngItems.forEach((it, idx) => {
+      if (!it || it.row_type === 'task') return;
+      const code = String(it.item || '').trim();
+      if (!code || code.toUpperCase() === 'NEW') return;
+      if (onlyMissing) {
+        const hasUnit = String(it.unit_cost || '').trim() !== '' && Number(stripCommaNum(it.unit_cost)) > 0;
+        const hasCurr = String(it.current_cost || '').trim() !== '' && Number(stripCommaNum(it.current_cost)) > 0;
+        if (hasUnit || hasCurr) return;
+      }
+      targets.push({ idx, code });
+    });
+    if (!targets.length) {
+      if (!onlyMissing) showToast('ยังไม่มีรหัส Item ในตารางสำหรับดึงข้อมูล ERP', 'err');
+      return;
+    }
+
+    const btn = $('btnPullErpCosts');
+    const origTxt = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังดึง ERP...'; }
+
+    const uniqueCodes = Array.from(new Set(targets.map((x) => x.code.toUpperCase())));
+    const matchedMap = {};
+    const BATCH = 5;
+
+    try {
+      for (let i = 0; i < uniqueCodes.length; i += BATCH) {
+        const slice = uniqueCodes.slice(i, i + BATCH);
+        await Promise.all(slice.map(async (codeUp) => {
+          const cacheKey = site + '|' + codeUp;
+          if (erpExactCache[cacheKey] !== undefined) {
+            if (erpExactCache[cacheKey]) matchedMap[codeUp] = erpExactCache[cacheKey];
+            return;
+          }
+          try {
+            const list = await fetchLocalErpItems(codeUp, site, 8);
+            const exact = (list || []).find((r) => String(r.item || '').trim().toUpperCase() === codeUp) || null;
+            erpExactCache[cacheKey] = exact;
+            if (exact) matchedMap[codeUp] = exact;
+          } catch (e) {}
+        }));
+      }
+
+      let updated = 0;
+      targets.forEach((tRow) => {
+        const m = matchedMap[tRow.code.toUpperCase()];
+        if (!m) return;
+        const it = state.modalEngItems[tRow.idx];
+        if (!it) return;
+        if (updated === 0 && state.xlGrid) state.xlGrid.pushUndo();
+        if (m.um) it.um = m.um;
+        if (m.unit_cost != null && m.unit_cost !== '') it.unit_cost = String(m.unit_cost);
+        if (m.current_cost != null && m.current_cost !== '') it.current_cost = String(m.current_cost);
+        if (m.site) it.site = m.site;
+        if (!String(it.desc || '').trim() && m.desc) it.desc = m.desc;
+        updated++;
+      });
+
+      if (updated > 0) {
+        renderEngItemsTable(editable);
+        showToast(`✅ ดึง U/M & ต้นทุนจาก ERP สำเร็จ ${updated}/${targets.length} รายการ`, 'ok');
+      } else if (!onlyMissing) {
+        showToast('ไม่พบรหัส Item ที่ตรงกันในฐานข้อมูล ERP (' + site + ')', 'err');
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = origTxt || '🔄 ดึง U/M & ต้นทุน ERP'; }
+    }
+  }
+
   function renderEngItemsTable(editable) {
     const tb = $('engItemsTbody');
     if (!tb) return;
@@ -1538,19 +1644,19 @@
             <input type="text" autocomplete="off" class="xl-inp" data-ei-idx="${idx}" data-ei-field="desc" value="${esc(it.desc)}" placeholder="${esc(t('phEngDesc'))}" ${dis}>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="2">
-            <input type="number" min="0" step="any" class="xl-inp xl-num" data-ei-idx="${idx}" data-ei-field="qty" value="${esc(it.qty)}" ${dis}>
+            <input type="text" inputmode="decimal" class="xl-inp xl-num" data-ei-idx="${idx}" data-ei-field="qty" data-xl-comma="1" value="${esc(fmtCommaNum(it.qty))}" ${dis}>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="3">
             <input type="text" class="xl-inp" data-ei-idx="${idx}" data-ei-field="um" value="${esc(it.um)}" placeholder="${esc(t('phEngUm'))}" ${dis}>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="4">
-            <input type="number" min="0" step="any" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="unit_cost" value="${esc(it.unit_cost)}" placeholder="0" ${dis}>
+            <input type="text" inputmode="decimal" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="unit_cost" data-xl-comma="1" value="${esc(fmtCommaNum(it.unit_cost))}" placeholder="0" ${dis}>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="5">
-            <input type="number" min="0" step="any" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="current_cost" value="${esc(it.current_cost)}" placeholder="0" ${dis}>
+            <input type="text" inputmode="decimal" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="current_cost" data-xl-comma="1" value="${esc(fmtCommaNum(it.current_cost))}" placeholder="0" ${dis}>
           </td>
           <td class="xl-cell" data-xl-r="${idx}" data-xl-c="6">
-            <input type="number" min="0" step="any" class="xl-inp xl-num cost-manual" data-ei-idx="${idx}" data-ei-field="manual_cost" value="${esc(it.manual_cost)}" placeholder="${esc(t('phManualCost'))}" ${dis}>
+            <input type="text" inputmode="decimal" class="xl-inp xl-num cost-manual" data-ei-idx="${idx}" data-ei-field="manual_cost" data-xl-comma="1" value="${esc(fmtCommaNum(it.manual_cost))}" placeholder="${esc(t('phManualCost'))}" ${dis}>
           </td>
           <td class="xl-pad">
             ${(it.purch_price !== '' && it.purch_price != null && !isNaN(Number(it.purch_price)) && Number(it.purch_price) > 0)
@@ -1623,10 +1729,25 @@
     });
 
     tb.querySelectorAll('input[data-ei-idx]').forEach((inp) => {
+      if (inp.dataset.xlComma === '1') {
+        inp.addEventListener('focus', (e) => {
+          const i = Number(e.target.dataset.eiIdx);
+          const f = e.target.dataset.eiField;
+          e.target.value = stripCommaNum(state.modalEngItems[i][f]);
+        });
+        inp.addEventListener('blur', (e) => {
+          const i = Number(e.target.dataset.eiIdx);
+          const f = e.target.dataset.eiField;
+          const clean = stripCommaNum(e.target.value);
+          state.modalEngItems[i][f] = clean;
+          e.target.value = fmtCommaNum(clean);
+          updateEngItemsSummary();
+        });
+      }
       inp.addEventListener('input', (e) => {
         const i = Number(e.target.dataset.eiIdx);
         const f = e.target.dataset.eiField;
-        state.modalEngItems[i][f] = e.target.value;
+        state.modalEngItems[i][f] = e.target.dataset.xlComma === '1' ? stripCommaNum(e.target.value) : e.target.value;
         if (f === 'item') {
           const valTrim = e.target.value.trim();
           const isNewNow = valTrim.toUpperCase() === 'NEW';
