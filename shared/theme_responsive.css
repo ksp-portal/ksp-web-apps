@@ -12,9 +12,27 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Compact Desktop Proportions (901px+): fits laptop screens cleanly at 100% browser zoom */
+/* Compact Desktop Scale (901px+): exact ~67-70% visual proportion at 100% browser zoom */
 @media (min-width: 901px) {
-  html, body { font-size: 12px; line-height: 1.4; }
+  html {
+    zoom: 0.75;
+  }
+  body {
+    min-height: 133.34vh !important;
+  }
+  .app-shell {
+    height: 133.34vh !important;
+    min-height: 133.34vh !important;
+  }
+  .sidebar, .main-area {
+    height: 133.34vh !important;
+    max-height: 133.34vh !important;
+  }
+  .modal-backdrop {
+    width: 133.34vw !important;
+    height: 133.34vh !important;
+  }
+  html, body { font-size: 13px; line-height: 1.45; }
   .sb-head { padding: 10px 11px !important; }
   .sb-scroll { padding: 8px 10px !important; gap: 8px !important; }
   .sb-card { padding: 8px 10px !important; border-radius: 10px !important; }

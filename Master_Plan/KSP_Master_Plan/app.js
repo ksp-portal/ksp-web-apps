@@ -1599,7 +1599,11 @@
       e.preventDefault();
       e.stopPropagation();
       var wrap = $('tableWrap');
+      var z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
       var wrapRect = wrap.getBoundingClientRect();
+      var wLeft = wrapRect.left / z;
+      var wTop = wrapRect.top / z;
+      var wHeight = wrapRect.height / z;
       var fw = getEffectiveFixedW();
       var edges = [];
       var acc = 0;
@@ -1611,21 +1615,23 @@
       document.body.classList.add('fz-dragging');
 
       function updateGuide(clientX) {
-        var relX = clientX - wrapRect.left;
+        var cx = clientX / z;
+        var relX = cx - wLeft;
         var bestIdx = 0, bestDist = Infinity;
         for (var j = 0; j < edges.length; j++) {
           var dist = Math.abs(relX - edges[j]);
           if (dist < bestDist) { bestDist = dist; bestIdx = j; }
         }
         snapped = bestIdx;
-        var lineX = Math.max(wrapRect.left + 80, Math.min(window.innerWidth - 20, wrapRect.left + edges[bestIdx]));
+        var maxW = window.innerWidth / z;
+        var lineX = Math.max(wLeft + 80, Math.min(maxW - 20, wLeft + edges[bestIdx]));
         guide.style.left = lineX + 'px';
-        guide.style.top = wrapRect.top + 'px';
-        guide.style.height = wrapRect.height + 'px';
+        guide.style.top = wTop + 'px';
+        guide.style.height = wHeight + 'px';
         guide.style.display = 'block';
         tip.textContent = t('dragFreezeTo') + ' ' + FIXED_NAMES[bestIdx] + ' (' + (bestIdx + 1) + ' ' + t('dragColsUnit') + ')';
-        tip.style.left = Math.max(120, Math.min(window.innerWidth - 120, lineX)) + 'px';
-        tip.style.top = Math.max(8, wrapRect.top + 8) + 'px';
+        tip.style.left = Math.max(120, Math.min(maxW - 120, lineX)) + 'px';
+        tip.style.top = Math.max(8, wTop + 8) + 'px';
         tip.style.display = 'block';
       }
 
