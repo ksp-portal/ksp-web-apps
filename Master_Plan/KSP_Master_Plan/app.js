@@ -4,13 +4,13 @@
   var LOGIN_PAGE = '../../index.html';
   var LOCAL_ANN_KEY = 'ksp_mp_local_annotations_v1';
   var BLANK = '(blank)';
-  var ROW_H = 30;
+  var ROW_H = 26;
   var OVERSCAN = 14;
   // Item, Desc, U/M, Source, Stock, AllowProd, PO, PR, Job, Total, OrderNeed, NotEnough
-  var FIXED_W = [118, 240, 54, 96, 72, 74, 66, 64, 66, 74, 82, 84];
+  var FIXED_W = [96, 190, 44, 78, 58, 60, 52, 50, 54, 58, 64, 66];
   var FIXED_NAMES = ['Item', 'Description', 'U/M', 'Source', 'Stock', 'Allow Prod', 'PO', 'PR', 'Job', 'Total', 'Order Need', 'Not Enough'];
-  var PRJ_W_STEPS = [115, 148, 185, 230, 280];
-  var PRJ_W = parseInt(localStorage.getItem('ksp_mp_prj_w'), 10) || 148;
+  var PRJ_W_STEPS = [96, 115, 145, 185, 230];
+  var PRJ_W = parseInt(localStorage.getItem('ksp_mp_prj_w'), 10) || 115;
   var freezeEndIdx = (function () {
     var v = parseInt(localStorage.getItem('ksp_mp_freeze_idx'), 10);
     return (isFinite(v) && v >= 0 && v < FIXED_W.length) ? v : (FIXED_W.length - 1);

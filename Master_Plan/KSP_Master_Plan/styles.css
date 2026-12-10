@@ -658,3 +658,14 @@ body.fz-dragging { cursor: col-resize !important; user-select: none !important; 
   white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.45);
   z-index: 1000; pointer-events: none; display: none;
 }
+
+/* ===== Compact Desktop Matrix Density (matches ~75% zoom at 100% browser zoom) ===== */
+@media (min-width: 901px) {
+  #mpTable { font-size: 11.5px; }
+  #mpTable thead th { font-size: 11px; padding: 4px 5px; }
+  #mpTable tbody td { height: 26px; padding: 0 5px; font-size: 11.5px; }
+  #mpTable th.prj .pno { font-size: 11px; }
+  #mpTable th.prj small { font-size: 9.5px; line-height: 1.2; }
+  #mpTable th.prj .chip-btn { font-size: 9.5px; padding: 1px 4px; margin-top: 2px; }
+  #mpTable tr.grp td { height: 24px; font-size: 11px; }
+}
