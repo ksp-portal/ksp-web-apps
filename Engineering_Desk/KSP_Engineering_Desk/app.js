@@ -885,14 +885,14 @@
                   <option value="BD" ${state.erpSite === 'BD' ? 'selected' : ''}>ERP: BD (Binh Duong)</option>
                   <option value="HD" ${state.erpSite === 'HD' ? 'selected' : ''}>ERP: HD (Hai Duong)</option>
                 </select>
-                <button type="button" class="btn btn-xs" id="btnPullErpCosts" title="ดึง U/M, Unit Cost, Current Cost จากฐานข้อมูล ERP ตามรหัส Item ในตาราง">🔄 ดึง U/M &amp; ต้นทุน ERP</button>
+                <button type="button" class="btn btn-xs" id="btnPullErpCosts" title="${esc(t('btnPullErpCosts'))}">${esc(t('btnPullErpCosts'))}</button>
               ` : ''}
             </div>
             ${editable ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="btn btn-xs" id="btnXlUndo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
-                <button type="button" class="btn btn-xs" id="btnXlRedo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
-                <button type="button" class="btn btn-xs btn-amber" id="btnAddEngTask">📁 + เพิ่มหัวข้อ Task</button>
+                <button type="button" class="btn btn-xs" id="btnXlUndo" title="Undo (Ctrl+Z)" disabled>${esc(t('btnXlUndo'))}</button>
+                <button type="button" class="btn btn-xs" id="btnXlRedo" title="Redo (Ctrl+Y)" disabled>${esc(t('btnXlRedo'))}</button>
+                <button type="button" class="btn btn-xs btn-amber" id="btnAddEngTask">${esc(t('btnAddEngTask'))}</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnAddEngItem">${esc(t('btnAddEngItem'))}</button>
               </div>
             ` : ''}
@@ -901,10 +901,10 @@
             <span class="xl-hint">
               📊 <b>Excel Grid:</b>
               <span class="xl-kbd">Ctrl+C</span> Copy
-              <span class="xl-kbd">Ctrl+V</span> Paste จาก Excel (เพิ่มแถวอัตโนมัติ)
+              <span class="xl-kbd">Ctrl+V</span> ${esc(t('xlPasteHint'))}
               <span class="xl-kbd">Ctrl+X</span> Cut
               <span class="xl-kbd">Ctrl+Z</span> Undo
-              <span class="xl-kbd">Ctrl+A</span> เลือกทั้งหมด
+              <span class="xl-kbd">Ctrl+A</span> ${esc(t('xlSelectAll'))}
             </span>
           </div>
           <div class="items-table-wrap">
@@ -1511,13 +1511,13 @@
       targets.push({ idx, code });
     });
     if (!targets.length) {
-      if (!onlyMissing) showToast('ยังไม่มีรหัส Item ในตารางสำหรับดึงข้อมูล ERP', 'err');
+      if (!onlyMissing) showToast(t('msgErpNoItems'), 'err');
       return;
     }
 
     const btn = $('btnPullErpCosts');
     const origTxt = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังดึง ERP...'; }
+    if (btn) { btn.disabled = true; btn.textContent = t('btnPullErpLoading'); }
 
     const uniqueCodes = Array.from(new Set(targets.map((x) => x.code.toUpperCase())));
     const matchedMap = {};
@@ -1558,12 +1558,12 @@
 
       if (updated > 0) {
         renderEngItemsTable(editable);
-        showToast(`✅ ดึง U/M & ต้นทุนจาก ERP สำเร็จ ${updated}/${targets.length} รายการ`, 'ok');
+        showToast(t('msgErpPulled', { ok: updated, total: targets.length }), 'ok');
       } else if (!onlyMissing) {
-        showToast('ไม่พบรหัส Item ที่ตรงกันในฐานข้อมูล ERP (' + site + ')', 'err');
+        showToast(t('msgErpNoMatch', { site: site }), 'err');
       }
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = origTxt || '🔄 ดึง U/M & ต้นทุน ERP'; }
+      if (btn) { btn.disabled = false; btn.textContent = origTxt || t('btnPullErpCosts'); }
     }
   }
 
@@ -1586,8 +1586,8 @@
       htmlParts.push(`
         <tr class="xl-subtotal-row">
           <td colspan="${colSpanAll - 3}" style="text-align:right">
-            รวมย่อยหัวข้อ: <span data-task-sub-name="${activeTaskIdx}">${esc(tTitle)}</span>
-            <span style="font-weight:500; opacity:.8">(${activeTaskCount} รายการ)</span>
+            ${esc(t('taskSubtotalLbl'))} <span data-task-sub-name="${activeTaskIdx}">${esc(tTitle)}</span>
+            <span style="font-weight:500; opacity:.8">(${activeTaskCount} ${esc(t('taskItemsUnit'))})</span>
           </td>
           <td colspan="3" style="text-align:right">
             <span class="xl-sub-val" data-task-sub="${activeTaskIdx}">${activeTaskSum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -1609,11 +1609,11 @@
               <div class="xl-task-wrap">
                 <span class="xl-task-badge">📁 Task ${taskSeq}</span>
                 ${editable
-                  ? `<input type="text" class="xl-task-input" data-task-idx="${idx}" value="${esc(it.desc)}" placeholder="ระบุชื่อหัวข้อใหญ่ / หมวดหมู่งาน...">`
+                  ? `<input type="text" class="xl-task-input" data-task-idx="${idx}" value="${esc(it.desc)}" placeholder="${esc(t('phTaskTitle'))}">`
                   : `<span class="xl-task-title-ro">${esc(it.desc || ('Task ' + taskSeq))}</span>`}
-                <span class="xl-task-sub">รวม: <b data-task-sub-top="${idx}">0.00</b></span>
-                ${editable ? `<button type="button" class="btn btn-xs btn-primary" data-task-add-item="${idx}">+ เพิ่ม Item</button>` : ''}
-                ${editable ? `<button type="button" class="btn btn-xs btn-danger" data-ei-del="${idx}" title="ลบหัวข้อ Task นี้">✕</button>` : ''}
+                <span class="xl-task-sub">${esc(t('taskSumShort'))} <b data-task-sub-top="${idx}">0.00</b></span>
+                ${editable ? `<button type="button" class="btn btn-xs btn-primary" data-task-add-item="${idx}">${esc(t('btnAddTaskSubItem'))}</button>` : ''}
+                ${editable ? `<button type="button" class="btn btn-xs btn-danger" data-ei-del="${idx}" title="${esc(t('tipDelTask'))}">✕</button>` : ''}
               </div>
             </td>
           </tr>

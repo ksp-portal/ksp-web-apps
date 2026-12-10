@@ -7,7 +7,7 @@
   var ROW_H = 30;
   var OVERSCAN = 14;
   // Item, Desc, U/M, Source, Stock, AllowProd, PO, PR, Job, Total, OrderNeed, NotEnough
-  var FIXED_W = [118, 270, 54, 98, 72, 74, 66, 64, 66, 74, 82, 84];
+  var FIXED_W = [118, 240, 54, 96, 72, 74, 66, 64, 66, 74, 82, 84];
   var FIXED_NAMES = ['Item', 'Description', 'U/M', 'Source', 'Stock', 'Allow Prod', 'PO', 'PR', 'Job', 'Total', 'Order Need', 'Not Enough'];
   var PRJ_W_STEPS = [115, 148, 185, 230, 280];
   var PRJ_W = parseInt(localStorage.getItem('ksp_mp_prj_w'), 10) || 148;
@@ -136,7 +136,15 @@
       var k = el.getAttribute('data-i18n-placeholder');
       if (k) el.placeholder = t(k);
     });
-    if (D) render(true);
+    if ($('btnExpandProjects')) {
+      $('btnExpandProjects').textContent = expandProjects ? t('btnExpandSummary') : t('btnExpandProjects');
+    }
+    var schTabLbl = document.querySelector('#viewTabs [data-view="schedule"] [data-i18n="tabSchedule"]');
+    if (schTabLbl && mode === 'co') schTabLbl.textContent = t('tabCoBoard');
+    if (D) {
+      render(true);
+      if (activeView === 'schedule') renderScheduleBoard();
+    }
   }
 
   function applyCompany(cid) {
@@ -332,6 +340,18 @@
     drawDueList();
     drawProjectList();
     applyFilter(false);
+    syncScrollToFreeze();
+  }
+
+  function syncScrollToFreeze() {
+    var wrap = $('tableWrap');
+    if (!wrap) return;
+    if (freezeEndIdx >= FIXED_W.length - 1) {
+      wrap.scrollLeft = 0;
+    } else {
+      var skipW = FIXED_W.slice(freezeEndIdx + 1).reduce(function (a, b) { return a + b; }, 0);
+      wrap.scrollLeft = skipW;
+    }
   }
 
   /* ---------------- Project / Due / Task Filters ---------------- */
@@ -548,11 +568,7 @@
 
   /* ---------------- Render Table Header & Virtual Rows ---------------- */
   function getEffectiveFixedW() {
-    if (!expandProjects) return FIXED_W;
-    // Compact Description width when expanding Project columns
-    var w = FIXED_W.slice();
-    w[1] = 200;
-    return w;
+    return FIXED_W;
   }
 
   function calcFreezeOffsets() {
@@ -572,7 +588,7 @@
     var isFz = fz.offsets[idx] !== null;
     var st = isFz ? ' style="left:' + fz.offsets[idx] + 'px"' : '';
     var cls = 'hc' + (isFz ? ' fz' : '') + (idx === fz.lastFz ? ' fz-shadow' : '');
-    var handle = (idx === fz.lastFz) ? '<span class="fz-drag-handle" title="ลากซ้าย-ขวาเพื่อเลื่อนเส้นแบ่งขยายฝั่งโปรเจกต์"></span>' : '';
+    var handle = (idx === fz.lastFz) ? '<span class="fz-drag-handle" title="' + esc(t('tipDragFreeze')) + '"></span>' : '';
     return '<th class="' + cls + '"' + st + (title ? ' title="' + esc(title) + '"' : '') + '>' +
       '<span>' + label + (isSort ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</span>' +
       '<span class="fb' + (on ? ' on' : '') + '" data-col="' + k + '">▾</span>' + handle + '</th>';
@@ -1067,7 +1083,7 @@
 
   function renderImportSiteHeader() {
     $('impSiteBadge').textContent = SITE_NAMES[curSite] || curSite;
-    $('impExpectHint').textContent = 'คาดหวังไฟล์ลงท้าย _' + curSite + '.csv';
+    $('impExpectHint').textContent = t('impExpectSuffix').replace('{site}', curSite);
     $('impDropHint').textContent = SLOTS.map(function (s) { return s.base + '_' + curSite + '.csv'; }).join(' · ');
   }
 
@@ -1093,9 +1109,9 @@
       if (fs && fs !== curSite) mismatched.push(f.name);
     });
     if (mismatched.length) {
-      warnEl.innerHTML = '<div>⚠️ <b>ระวังอัปผิด Site!</b> คุณกำลังเลือก <b>' + esc(SITE_NAMES[curSite]) +
-        '</b> แต่พบไฟล์ของ Site <b>' + esc(otherSite) + '</b>: ' + esc(mismatched.join(', ')) + '</div>' +
-        '<button type="button" class="btn btn-primary btn-xs" id="btnSwitchSiteFix">🔄 สลับไป Site ' + esc(otherSite) + '</button>';
+      warnEl.innerHTML = '<div>' + esc(t('impMismatchWarn').replace('{cur}', SITE_NAMES[curSite]).replace('{other}', otherSite)) +
+        ' ' + esc(mismatched.join(', ')) + '</div>' +
+        '<button type="button" class="btn btn-primary btn-xs" id="btnSwitchSiteFix">' + esc(t('impSwitchSiteBtn').replace('{other}', otherSite)) + '</button>';
       warnEl.classList.remove('hidden');
       var swBtn = $('btnSwitchSiteFix');
       if (swBtn) swBtn.onclick = function () {
@@ -1145,7 +1161,7 @@
       var kb = (JSON.stringify(builtImportSnap).length / 1024).toFixed(1);
       var coCnt = (builtImportSnap.stats && builtImportSnap.stats.coOrders) || 0;
       var prjOnly = builtImportSnap.projects.length;
-      var skipNote = skippedOther ? (' · ข้ามไฟล์อีกสาขา ' + skippedOther + ' ไฟล์อัตโนมัติ') : '';
+      var skipNote = skippedOther ? (' · ' + t('impSkippedOther').replace('{n}', skippedOther)) : '';
       prog.innerHTML = '✅ <b>Ready [' + esc(curSite) + ']!</b> ' + prjOnly + ' Projects' +
         (coCnt ? (' + ' + coCnt + ' CO') : '') + ' · ' + builtImportSnap.items.length +
         ' Items · ' + builtImportSnap.tasks.length + ' Tasks · Compact size: <b>' + kb + ' KB</b> (0 cost columns)' + esc(skipNote);
@@ -1277,7 +1293,7 @@
       var coProgHtml = '';
       if (mode === 'co' && p.qtyTotal > 0) {
         var readyPct = Math.min(100, Math.round((p.qtyReady / p.qtyTotal) * 100));
-        coProgHtml = '<div style="font-size:11px;color:var(--accent);margin-top:2px">พร้อมส่ง: <b>' +
+        coProgHtml = '<div style="font-size:11px;color:var(--accent);margin-top:2px">' + esc(t('coReadyLbl')) + ' <b>' +
           fmt(p.qtyReady) + '/' + fmt(p.qtyTotal) + '</b> (' + readyPct + '%)</div>';
       }
       return '<tr class="' + (u.closed ? 'row-closed' : '') + '">' +
@@ -1297,7 +1313,7 @@
         '<td style="font-size:12px;color:#cbd5e1">' + esc(sc.remark || '-') +
           (sc.updated_by ? '<div style="font-size:10.5px;color:var(--muted)">' + esc(sc.updated_by) + ' · ' + esc(sc.updated_at || '') + '</div>' : '') + '</td>' +
         '<td><div style="display:flex;gap:4px">' +
-          '<button type="button" class="btn btn-primary btn-xs" data-sch-edit="' + x.pi + '">' + esc(mode === 'co' ? '🔍 จัดการ CO' : t('btnEditSch')) + '</button>' +
+          '<button type="button" class="btn btn-primary btn-xs" data-sch-edit="' + x.pi + '">' + esc(mode === 'co' ? t('btnManageCo') : t('btnEditSch')) + '</button>' +
           '<button type="button" class="btn btn-xs" data-sch-jump="' + x.pi + '">' + esc(t('btnViewShort')) + '</button>' +
         '</div></td></tr>';
     }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">No matching records</td></tr>';
@@ -1331,12 +1347,12 @@
           var stk = it ? it.s : 0;
           var poJob = it ? (it.po + it.w) : 0;
           var stBadge = ln.rem <= 0
-            ? '<span style="color:#4ade80;font-weight:700">✅ พร้อมส่ง</span>'
+            ? '<span style="color:#4ade80;font-weight:700">' + esc(t('coStReady')) + '</span>'
             : (stk >= ln.rem
-              ? '<span style="color:#4ade80;font-weight:700">🟢 สต็อกพอ</span>'
+              ? '<span style="color:#4ade80;font-weight:700">' + esc(t('coStStockOk')) + '</span>'
               : (stk + poJob >= ln.rem
-                ? '<span style="color:#fbbf24;font-weight:700">🟡 รอ PO/Job</span>'
-                : '<span style="color:#f87171;font-weight:700">🔴 ขาด ' + fmt(ln.rem - stk - poJob) + '</span>'));
+                ? '<span style="color:#fbbf24;font-weight:700">' + esc(t('coStWaitPo')) + '</span>'
+                : '<span style="color:#f87171;font-weight:700">' + esc(t('coStShort')) + ' ' + fmt(ln.rem - stk - poJob) + '</span>'));
           return '<tr>' +
             '<td>' + esc(ln.ln) + '</td>' +
             '<td style="font-family:monospace;font-weight:700;color:var(--accent)">' + esc(ln.item) + '</td>' +
@@ -1348,10 +1364,10 @@
             '<td>' + stBadge + '</td></tr>';
         }).join('');
         coWrap.innerHTML =
-          '<div class="co-lines-head"><span>📦 รายการสินค้าในใบ CO (' + p.lines.length + ' รายการ)</span>' +
+          '<div class="co-lines-head"><span>' + esc(t('coLinesTitle')) + ' (' + p.lines.length + ' ' + esc(t('coItemsUnit')) + ')</span>' +
           '<span style="color:var(--muted);font-weight:500">Order Date: ' + esc(p.orderDate || '-') + '</span></div>' +
           '<div class="co-lines-scroll"><table class="co-lines-tbl">' +
-          '<thead><tr><th>#</th><th>Item</th><th>Description</th><th style="text-align:right">สั่ง</th><th style="text-align:right">พร้อมส่ง</th><th style="text-align:right">ค้างส่ง</th><th style="text-align:right">Stock</th><th>สถานะ</th></tr></thead>' +
+          '<thead><tr><th>#</th><th>Item</th><th>Description</th><th style="text-align:right">' + esc(t('coColOrder')) + '</th><th style="text-align:right">' + esc(t('coColReady')) + '</th><th style="text-align:right">' + esc(t('coColRemain')) + '</th><th style="text-align:right">Stock</th><th>' + esc(t('coColStatus')) + '</th></tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody></table></div>';
         coWrap.classList.remove('hidden');
       } else {
@@ -1385,7 +1401,7 @@
 
     if (due && st === 'PENDING_DATE') st = 'CONFIRMED';
     if (oldDue && due && oldDue !== due && !reason) {
-      $('schModMsg').textContent = 'กรุณาระบุเหตุผลการเปลี่ยนวันส่ง (เพื่อเก็บในประวัติการวางแผน)';
+      $('schModMsg').textContent = t('schNeedReason');
       $('schInReason').focus();
       return;
     }
@@ -1433,7 +1449,7 @@
   function copyMissingDueList() {
     if (!D) return;
     var missing = D.projects.filter(function (p) { return projectUrgencyInfo(p).cat === 'missing'; });
-    if (!missing.length) { setStatus('✅ ทุกโปรเจกต์ลงวันส่งครบแล้ว!'); return; }
+    if (!missing.length) { setStatus(t('schAllDatesSet')); return; }
     var lines = [
       '📅 แจ้งขอวันกำหนดส่งงาน (KSP Master Plan — ' + (SITE_NAMES[curSite] || curSite) + ') — พบ ' + missing.length + ' โปรเจกต์ที่ยังไม่มีวันส่ง:',
       ''
@@ -1445,7 +1461,7 @@
     var txt = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(function () {
-        setStatus('📋 คัดลอกรายชื่อ ' + missing.length + ' โปรเจกต์แล้ว — กด Paste ส่งใน Line/Teams ได้เลย!');
+        setStatus(t('schCopiedMissing').replace('{n}', missing.length));
       });
     } else {
       prompt('Copy list:', txt);
@@ -1547,7 +1563,6 @@
       $('btnToggleSidebar').textContent = collapsed ? '▶' : '◀';
     };
     function applyFreezeEnd(nextIdx, autoScrollToProjects) {
-      var prevIdx = freezeEndIdx;
       freezeEndIdx = Math.max(0, Math.min(FIXED_W.length - 1, nextIdx));
       localStorage.setItem('ksp_mp_freeze_idx', String(freezeEndIdx));
       expandProjects = freezeEndIdx <= 1;
@@ -1555,18 +1570,10 @@
       $('chkFreezeAll').checked = freezeAll;
       if ($('btnExpandProjects')) {
         $('btnExpandProjects').classList.toggle('active', expandProjects);
-        $('btnExpandProjects').textContent = expandProjects ? '↔️ แสดงสรุปเต็ม' : '↔️ ขยายฝั่งโปรเจกต์';
+        $('btnExpandProjects').textContent = expandProjects ? t('btnExpandSummary') : t('btnExpandProjects');
       }
       render(false);
-      if (autoScrollToProjects && $('tableWrap')) {
-        var fw = getEffectiveFixedW();
-        if (freezeEndIdx < prevIdx) {
-          var skipW = fw.slice(freezeEndIdx + 1).reduce(function (a, b) { return a + b; }, 0);
-          $('tableWrap').scrollLeft = skipW;
-        } else if (freezeEndIdx >= fw.length - 1) {
-          $('tableWrap').scrollLeft = 0;
-        }
-      }
+      if (autoScrollToProjects) syncScrollToFreeze();
     }
 
     $('chkFreezeAll').checked = freezeEndIdx >= FIXED_W.length - 1;
@@ -1579,7 +1586,7 @@
     if ($('prjWLabel')) $('prjWLabel').textContent = PRJ_W + 'px';
     if ($('btnExpandProjects')) {
       $('btnExpandProjects').classList.toggle('active', expandProjects);
-      $('btnExpandProjects').textContent = expandProjects ? '↔️ แสดงสรุปเต็ม' : '↔️ ขยายฝั่งโปรเจกต์';
+      $('btnExpandProjects').textContent = expandProjects ? t('btnExpandSummary') : t('btnExpandProjects');
       $('btnExpandProjects').onclick = function () {
         applyFreezeEnd(expandProjects ? (FIXED_W.length - 1) : 1, true);
       };
@@ -1616,7 +1623,7 @@
         guide.style.top = wrapRect.top + 'px';
         guide.style.height = wrapRect.height + 'px';
         guide.style.display = 'block';
-        tip.textContent = '↔️ ตรึงถึง: ' + FIXED_NAMES[bestIdx] + ' (' + (bestIdx + 1) + ' คอลัมน์)';
+        tip.textContent = t('dragFreezeTo') + ' ' + FIXED_NAMES[bestIdx] + ' (' + (bestIdx + 1) + ' ' + t('dragColsUnit') + ')';
         tip.style.left = Math.max(120, Math.min(window.innerWidth - 120, lineX)) + 'px';
         tip.style.top = Math.max(8, wrapRect.top + 8) + 'px';
         tip.style.display = 'block';
@@ -1712,7 +1719,7 @@
         mode = b.dataset.mode;
         document.querySelectorAll('#modeGroup [data-mode]').forEach(function (x) { x.classList.toggle('active', x.dataset.mode === mode); });
         var schTabLbl = document.querySelector('#viewTabs [data-view="schedule"] [data-i18n="tabSchedule"]');
-        if (schTabLbl) schTabLbl.textContent = mode === 'co' ? '📋 บอร์ดคุมส่งมอบ CO' : t('tabSchedule');
+        if (schTabLbl) schTabLbl.textContent = mode === 'co' ? t('tabCoBoard') : t('tabSchedule');
         selSt.clear(); selPj.clear(); selDue.clear(); colF = {}; sortKey = ''; quickFilter = ''; curCat = 0;
         loadData(false).then(function () {
           if (mode === 'co' && D) switchView('schedule');
@@ -1766,7 +1773,10 @@
       document.querySelectorAll('#sbCatNav [data-cat]').forEach(function (x) { x.classList.toggle('active', +x.dataset.cat === 0); });
       tkFromData(); drawDueList(); drawProjectList(); applyFilter(false);
     };
-    $('btnResetAll').onclick = function () { $('btnClearFilter').click(); };
+    $('btnResetAll').onclick = function () {
+      applyFreezeEnd(FIXED_W.length - 1, true);
+      $('btnClearFilter').click();
+    };
 
     document.addEventListener('change', function (e) {
       var ds = e.target.dataset;

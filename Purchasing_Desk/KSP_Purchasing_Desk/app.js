@@ -616,8 +616,8 @@
           <div class="modal-sec-title">
             <span>${esc(t('secPriceTable'))}</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn btn-xs" id="btnPurchUndo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
-              <button type="button" class="btn btn-xs" id="btnPurchRedo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
+              <button type="button" class="btn btn-xs" id="btnPurchUndo" title="Undo (Ctrl+Z)" disabled>${esc(t('btnXlUndo'))}</button>
+              <button type="button" class="btn btn-xs" id="btnPurchRedo" title="Redo (Ctrl+Y)" disabled>${esc(t('btnXlRedo'))}</button>
               <button type="button" class="btn btn-xs btn-amber" id="btnConfirmAll">${esc(t('btnConfirmAll'))}</button>
               <button type="button" class="btn btn-xs" id="btnUnconfirmAll">${esc(t('btnUnconfirmAll'))}</button>
               <button type="button" class="btn btn-xs btn-success" id="btnSavePricesTop">${esc(t('btnSavePrices'))}</button>
@@ -628,10 +628,10 @@
             <span class="xl-hint">
               📊 <b>Excel Grid:</b>
               <span class="xl-kbd">Ctrl+C</span> Copy
-              <span class="xl-kbd">Ctrl+V</span> Paste ราคา/หมายเหตุจาก Excel
+              <span class="xl-kbd">Ctrl+V</span> ${esc(t('xlPasteHint'))}
               <span class="xl-kbd">Ctrl+X</span> Cut
               <span class="xl-kbd">Ctrl+Z</span> Undo
-              <span class="xl-kbd">Ctrl+A</span> เลือกทั้งหมด
+              <span class="xl-kbd">Ctrl+A</span> ${esc(t('xlSelectAll'))}
             </span>
           </div>
 
@@ -798,8 +798,8 @@
       htmlParts.push(`
         <tr class="xl-subtotal-row">
           <td colspan="9" style="text-align:right">
-            รวมย่อยหัวข้อ: ${esc(tTitle)}
-            <span style="font-weight:500; opacity:.8">(${activeTaskCount} รายการ)</span>
+            ${esc(t('taskSubtotalLbl'))} ${esc(tTitle)}
+            <span style="font-weight:500; opacity:.8">(${activeTaskCount} ${esc(t('taskItemsUnit'))})</span>
           </td>
           <td colspan="3" style="text-align:right">
             <span class="xl-sub-val" data-task-sub="${activeTaskIdx}">${activeTaskSum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -821,7 +821,7 @@
               <div class="xl-task-wrap">
                 <span class="xl-task-badge">📁 Task ${taskSeq}</span>
                 <span class="xl-task-title-ro">${esc(it.desc || ('Task ' + taskSeq))}</span>
-                <span class="xl-task-sub">รวม: <b data-task-sub-top="${idx}">0.00</b></span>
+                <span class="xl-task-sub">${esc(t('taskSumShort'))} <b data-task-sub-top="${idx}">0.00</b></span>
               </div>
             </td>
           </tr>

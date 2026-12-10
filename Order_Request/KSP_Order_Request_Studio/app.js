@@ -824,10 +824,10 @@
     const newRowHtml = `
       <div class="ac-item" data-ac-new="1" style="background:rgba(245,158,11,.1);">
         <div class="ac-item-top" style="color:#fcd34d;">
-          <span>✨ + NEW (ไม่มี Item Code / รายการใหม่)</span>
+          <span>${esc(t('acNewTitle'))}</span>
           <span class="cat-pill" style="background:#f59e0b; color:#0f172a; border:none">NEW</span>
         </div>
-        <div class="ac-item-sub">ตั้งรหัสเป็น NEW แล้วกรอกรายละเอียดสินค้าเอง</div>
+        <div class="ac-item-sub">${esc(t('acNewSub'))}</div>
       </div>
     `;
 
@@ -841,7 +841,7 @@
           </div>
           <div class="ac-item-sub">${esc(m.desc)}</div>
         </div>
-      `).join('') : `<div class="ac-item" style="cursor:default; color:var(--muted); font-size:12px;">ไม่พบรายการในระบบ ERP ที่ตรงกับ "${esc(q)}"</div>`);
+      `).join('') : `<div class="ac-item" style="cursor:default; color:var(--muted); font-size:12px;">${esc(t('acNoMatch'))} "${esc(q)}"</div>`);
 
     fl.innerHTML = bodyHtml + newRowHtml;
     fl.style.display = 'block';
@@ -895,7 +895,7 @@
     if (state.authMode === 'auth' && state.session && state.session.token && window.KSPAuth && KSPAuth.apiUrl()) {
       clearTimeout(_itemAcTimer);
       const seq = ++_itemAcSeq;
-      renderItemAcMatches(fl, q, [], itemsArr, idx, rerenderFn, tbodyId, '⏳ กำลังค้นหา Item จาก ERP Cloud...');
+      renderItemAcMatches(fl, q, [], itemsArr, idx, rerenderFn, tbodyId, t('acSearching'));
       _itemAcTimer = setTimeout(async () => {
         try {
           const res = await KSPAuth.call('searchErpItems', {
@@ -919,7 +919,7 @@
           renderItemAcMatches(fl, q, matches, itemsArr, idx, rerenderFn, tbodyId, '');
         } catch (e) {
           if (seq !== _itemAcSeq) return;
-          renderItemAcMatches(fl, q, [], itemsArr, idx, rerenderFn, tbodyId, 'เชื่อมต่อ ERP Cloud ไม่สำเร็จ');
+          renderItemAcMatches(fl, q, [], itemsArr, idx, rerenderFn, tbodyId, t('acConnErr'));
         }
       }, 240);
       return;
@@ -1530,7 +1530,7 @@
           state.dashboardRows = res.requests || [];
           try { localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(state.dashboardRows)); } catch (e) {}
         } else if (res.error === 'UNAUTHORIZED') {
-          showToast('เซสชันหมดอายุ (หลัง Deploy ใหม่) กรุณากด Logout แล้ว Login ใหม่อีกครั้ง', 'err');
+          showToast(t('msgSessionExpired'), 'err');
         } else {
           showToast('โหลดรายการไม่สำเร็จ: ' + (res.error || 'UNKNOWN'), 'err');
         }
