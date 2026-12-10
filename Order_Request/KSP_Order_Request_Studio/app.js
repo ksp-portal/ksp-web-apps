@@ -1786,20 +1786,22 @@
 
   function buildEngBoqModalHtml(rec, items) {
     if (!items || !items.length) return '';
-    const total = calcEngineeringTotal(items);
-    const confirmedCount = items.filter((it) => !!it.purch_confirmed).length;
-    const allConfirmed = confirmedCount === items.length;
+    const realItems = items.filter((it) => it && it.row_type !== 'task');
+    const total = calcEngineeringTotal(realItems);
+    const confirmedCount = realItems.filter((it) => !!it.purch_confirmed).length;
+    const allConfirmed = realItems.length > 0 && confirmedCount === realItems.length;
     const metaBadges = [];
     metaBadges.push(
       `<span class="status-badge ${allConfirmed ? 'st-COMPLETED' : 'st-REVIEWING'}" style="font-size:11.5px;">` +
-      `${allConfirmed ? '✅' : '⏳'} ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${items.length} ${esc(t('purchSummaryUnit'))}</span>`
+      `${allConfirmed ? '✅' : '⏳'} ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${realItems.length} ${esc(t('purchSummaryUnit'))}</span>`
     );
     if (rec.boq_no) metaBadges.push(`<span>${esc(t('lblBoqNo'))}: <b style="color:#fff">${esc(rec.boq_no)}</b></span>`);
     if (rec.quotation_no) metaBadges.push(`<span>${esc(t('lblQuoteNo'))}: <b style="color:#fff">${esc(rec.quotation_no)}</b></span>`);
+    let seq = 0, tSeq = 0;
     return `
       <div class="modal-sec">
         <div class="modal-sec-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span>🛠️ ${esc(t('engBoqTitle'))} (${items.length})</span>
+          <span>🛠️ ${esc(t('engBoqTitle'))} (${realItems.length})</span>
           <span style="font-size:12px; font-weight:500; color:var(--muted); display:flex; align-items:center; gap:12px; flex-wrap:wrap;">${metaBadges.join('')}</span>
         </div>
         <div class="items-table-wrap">
@@ -1815,11 +1817,16 @@
               </tr>
             </thead>
             <tbody>
-              ${items.map((it, i) => {
+              ${items.map((it) => {
+                if (it && it.row_type === 'task') {
+                  tSeq++;
+                  return `<tr style="background:rgba(2,132,199,.18)"><td colspan="6" style="font-weight:800; color:var(--accent); padding:8px 10px;">📁 Task ${tSeq}: ${esc(it.desc || '')}</td></tr>`;
+                }
+                seq++;
                 const ok = !!it.purch_confirmed;
                 return `
                   <tr>
-                    <td style="text-align:center; color:var(--muted)">${i + 1}</td>
+                    <td style="text-align:center; color:var(--muted)">${seq}</td>
                     <td style="font-weight:600; color:#bae6fd">${esc(it.item || it.item_code || '-')}</td>
                     <td>${esc(it.desc || it.description || '-')}</td>
                     <td style="text-align:right; font-variant-numeric:tabular-nums">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>
@@ -1845,8 +1852,9 @@
 
   function buildEngBoqPreviewHtml(rec, items) {
     if (!items || !items.length) return '';
-    const total = calcEngineeringTotal(items);
-    const confirmedCount = items.filter((it) => !!it.purch_confirmed).length;
+    const realItems = items.filter((it) => it && it.row_type !== 'task');
+    const total = calcEngineeringTotal(realItems);
+    const confirmedCount = realItems.filter((it) => !!it.purch_confirmed).length;
     const metaHtml = (rec.boq_no || rec.quotation_no) ? `
       <table class="doc-table" style="margin-bottom:6px">
         <tr>
@@ -1854,8 +1862,9 @@
           <th>${esc(t('lblQuoteNo'))}</th><td>${esc(rec.quotation_no || '-')}</td>
         </tr>
       </table>` : '';
+    let seq = 0, tSeq = 0;
     return `
-      <div class="doc-sec-title">${esc(t('engBoqTitle'))} (${items.length}) — ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${items.length} ${esc(t('purchSummaryUnit'))}</div>
+      <div class="doc-sec-title">${esc(t('engBoqTitle'))} (${realItems.length}) — ${esc(t('purchSummaryPrefix'))} ${confirmedCount}/${realItems.length} ${esc(t('purchSummaryUnit'))}</div>
       ${metaHtml}
       <table class="doc-table">
         <thead>
@@ -1869,11 +1878,16 @@
           </tr>
         </thead>
         <tbody>
-          ${items.map((it, i) => {
+          ${items.map((it) => {
+            if (it && it.row_type === 'task') {
+              tSeq++;
+              return `<tr style="background:#e0f2fe"><td colspan="6" style="font-weight:800; color:#0c4a6e;">Task ${tSeq}: ${esc(it.desc || '')}</td></tr>`;
+            }
+            seq++;
             const ok = !!it.purch_confirmed;
             return `
               <tr>
-                <td style="text-align:center">${i + 1}</td>
+                <td style="text-align:center">${seq}</td>
                 <td>${esc(it.item || it.item_code || '-')}</td>
                 <td>${esc(it.desc || it.description || '-')}</td>
                 <td style="text-align:right">${esc(it.qty != null && it.qty !== '' ? it.qty : '-')}</td>

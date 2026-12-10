@@ -76,7 +76,7 @@
 
   /* ==================== ITEM PARSING & STATS ==================== */
   function isValidEngItem(it) {
-    if (!it || typeof it !== 'object') return false;
+    if (!it || typeof it !== 'object' || it.row_type === 'task') return false;
     return Boolean(
       String(it.item || '').trim() ||
       String(it.desc || '').trim() ||
@@ -616,14 +616,27 @@
           <div class="modal-sec-title">
             <span>${esc(t('secPriceTable'))}</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-xs" id="btnPurchUndo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
+              <button type="button" class="btn btn-xs" id="btnPurchRedo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
               <button type="button" class="btn btn-xs btn-amber" id="btnConfirmAll">${esc(t('btnConfirmAll'))}</button>
               <button type="button" class="btn btn-xs" id="btnUnconfirmAll">${esc(t('btnUnconfirmAll'))}</button>
               <button type="button" class="btn btn-xs btn-success" id="btnSavePricesTop">${esc(t('btnSavePrices'))}</button>
             </div>
           </div>
 
+          <div class="xl-bar">
+            <span class="xl-hint">
+              📊 <b>Excel Grid:</b>
+              <span class="xl-kbd">Ctrl+C</span> Copy
+              <span class="xl-kbd">Ctrl+V</span> Paste ราคา/หมายเหตุจาก Excel
+              <span class="xl-kbd">Ctrl+X</span> Cut
+              <span class="xl-kbd">Ctrl+Z</span> Undo
+              <span class="xl-kbd">Ctrl+A</span> เลือกทั้งหมด
+            </span>
+          </div>
+
           <div class="items-table-wrap">
-            <table class="purch-items-table">
+            <table class="purch-items-table xl-table" id="purchItemsTable">
               <thead>
                 <tr>
                   <th style="width:34px; text-align:center">#</th>
@@ -681,6 +694,30 @@
     `;
 
     $('detailModal').style.display = 'flex';
+    if (state.xlGrid && state.xlGrid.destroy) { state.xlGrid.destroy(); state.xlGrid = null; }
+    if (window.KSPExcelGrid && $('purchItemsTbody')) {
+      state.xlGrid = KSPExcelGrid.attach({
+        tbody: $('purchItemsTbody'),
+        editable: true,
+        btnUndo: $('btnPurchUndo'),
+        btnRedo: $('btnPurchRedo'),
+        columns: [
+          { field: 'item', readonly: true },
+          { field: 'desc', readonly: true },
+          { field: 'qty', readonly: true, numeric: true },
+          { field: 'um', readonly: true },
+          { field: 'unit_cost', readonly: true, numeric: true },
+          { field: 'current_cost', readonly: true, numeric: true },
+          { field: 'manual_cost', readonly: true, numeric: true },
+          { field: 'purch_price', numeric: true },
+          { field: 'purch_note' }
+        ],
+        getRows: () => state.modalItems,
+        setRows: (next) => { state.modalItems = next; },
+        createEmptyRow: null,
+        onMutate: () => { renderPurchItemsTable(); }
+      });
+    }
     renderPurchItemsTable();
 
     $('btnConfirmAll').addEventListener('click', () => {
@@ -734,7 +771,56 @@
     const tb = $('purchItemsTbody');
     if (!tb) return;
 
-    tb.innerHTML = state.modalItems.map((it, idx) => {
+    const hasTasks = state.modalItems.some((x) => x.row_type === 'task');
+    let itemSeq = 0;
+    let taskSeq = 0;
+    let activeTaskIdx = -1;
+    let activeTaskCount = 0;
+    let activeTaskSum = 0;
+    const htmlParts = [];
+
+    const pushSubtotalRow = () => {
+      if (!hasTasks || activeTaskIdx < 0) return;
+      const tTitle = String((state.modalItems[activeTaskIdx] && state.modalItems[activeTaskIdx].desc) || '').trim() || ('Task ' + taskSeq);
+      htmlParts.push(`
+        <tr class="xl-subtotal-row">
+          <td colspan="9" style="text-align:right">
+            รวมย่อยหัวข้อ: ${esc(tTitle)}
+            <span style="font-weight:500; opacity:.8">(${activeTaskCount} รายการ)</span>
+          </td>
+          <td colspan="3" style="text-align:right">
+            <span class="xl-sub-val" data-task-sub="${activeTaskIdx}">${activeTaskSum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </td>
+        </tr>
+      `);
+    };
+
+    state.modalItems.forEach((it, idx) => {
+      if (it.row_type === 'task') {
+        pushSubtotalRow();
+        taskSeq++;
+        activeTaskIdx = idx;
+        activeTaskCount = 0;
+        activeTaskSum = 0;
+        htmlParts.push(`
+          <tr class="xl-task-row" data-task-row="${idx}">
+            <td colspan="12">
+              <div class="xl-task-wrap">
+                <span class="xl-task-badge">📁 Task ${taskSeq}</span>
+                <span class="xl-task-title-ro">${esc(it.desc || ('Task ' + taskSeq))}</span>
+                <span class="xl-task-sub">รวม: <b data-task-sub-top="${idx}">0.00</b></span>
+              </div>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      itemSeq++;
+      const q = parseFloat(it.qty) || 0;
+      const c = getEffectiveItemCost(it);
+      if (activeTaskIdx >= 0) { activeTaskCount++; activeTaskSum += q * c; }
+
       const isNew = String(it.item || '').trim().toUpperCase() === 'NEW';
       const specFiles = Array.isArray(it.spec_files) ? it.spec_files : [];
       const rowCls = [it.purch_confirmed ? 'item-confirmed' : '', isNew ? 'item-new-row' : ''].filter(Boolean).join(' ');
@@ -742,21 +828,21 @@
       const siteTag = it.site ? `<span class="erp-site-tag erp-site-${esc(it.site)}">${esc(it.site)}</span>` : '';
       const metaSub = [it.purch_by, it.purch_updated_at ? String(it.purch_updated_at).slice(0, 16) : ''].filter(Boolean).join(' · ');
 
-      return `
+      htmlParts.push(`
         <tr class="${rowCls}" data-pi-row="${idx}">
-          <td style="text-align:center; color:var(--muted)">${idx + 1}</td>
-          <td>
+          <td class="xl-row-num">${itemSeq}</td>
+          <td class="xl-cell xl-pad" data-xl-r="${idx}" data-xl-c="0">
             ${isNew
               ? `<span class="item-code-new">🆕 NEW</span>`
               : `<div class="item-code-pill">${siteTag}${esc(it.item || '-')}</div>`}
           </td>
-          <td style="color:#f8fafc">${esc(it.desc || '-')}</td>
-          <td style="text-align:right; font-weight:700">${esc(it.qty || '-')}</td>
-          <td>${esc(it.um || '-')}</td>
-          <td class="cost-ref">${fmtCost(it.unit_cost)}</td>
-          <td class="cost-ref">${fmtCost(it.current_cost)}</td>
-          <td class="cost-manual-ref">${fmtCost(it.manual_cost != null ? it.manual_cost : it.cost)}</td>
-          <td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="1"><span class="xl-ro xl-wrap" style="color:#f8fafc">${esc(it.desc || '-')}</span></td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="2"><span class="xl-ro xl-num" style="font-weight:700">${esc(it.qty || '-')}</span></td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="3"><span class="xl-ro">${esc(it.um || '-')}</span></td>
+          <td class="xl-cell cost-ref" data-xl-r="${idx}" data-xl-c="4"><span class="xl-ro xl-num">${fmtCost(it.unit_cost)}</span></td>
+          <td class="xl-cell cost-ref" data-xl-r="${idx}" data-xl-c="5"><span class="xl-ro xl-num">${fmtCost(it.current_cost)}</span></td>
+          <td class="xl-cell cost-manual-ref" data-xl-r="${idx}" data-xl-c="6"><span class="xl-ro xl-num">${fmtCost(it.manual_cost != null ? it.manual_cost : it.cost)}</span></td>
+          <td class="xl-pad">
             <div class="spec-cell">
               ${specFiles.length ? specFiles.map((sf) => (
                 sf.url
@@ -765,17 +851,17 @@
               )).join('') : '<span style="color:var(--muted); font-size:11px">-</span>'}
             </div>
           </td>
-          <td>
-            <input type="number" min="0" step="any" class="purch-price-input ${hasPurchPrice ? 'has-val' : ''}"
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="7">
+            <input type="number" min="0" step="any" class="xl-inp xl-num purch-price-input ${hasPurchPrice ? 'has-val' : ''}"
               data-pi-idx="${idx}" data-pi-field="purch_price"
               value="${esc(it.purch_price)}" placeholder="${esc(t('phPurchPrice'))}">
           </td>
-          <td>
-            <input type="text" class="purch-note-input"
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="8">
+            <input type="text" class="xl-inp purch-note-input"
               data-pi-idx="${idx}" data-pi-field="purch_note"
               value="${esc(it.purch_note)}" placeholder="${esc(t('phPurchNote'))}">
           </td>
-          <td style="text-align:center">
+          <td class="xl-pad" style="text-align:center">
             <label class="purch-toggle ${it.purch_confirmed ? 'checked' : ''}">
               <input type="checkbox" data-pi-confirm="${idx}" ${it.purch_confirmed ? 'checked' : ''}>
               <span>${esc(it.purch_confirmed ? t('lblConfirmed') : t('lblWaitConfirm'))}</span>
@@ -783,8 +869,11 @@
             ${metaSub ? `<div class="purch-meta-sub" title="${esc(metaSub)}">${esc(metaSub)}</div>` : ''}
           </td>
         </tr>
-      `;
-    }).join('');
+      `);
+    });
+    pushSubtotalRow();
+
+    tb.innerHTML = htmlParts.join('');
 
     tb.querySelectorAll('input[data-pi-idx]').forEach((inp) => {
       inp.addEventListener('input', (e) => {
@@ -812,6 +901,7 @@
       });
     });
 
+    if (state.xlGrid) state.xlGrid.paintSelection();
     updatePurchItemsSummary();
   }
 
@@ -822,8 +912,15 @@
     let validCount = 0;
     let confirmedCount = 0;
     let newCount = 0;
+    const taskSums = {};
+    let curTaskIdx = -1;
 
-    state.modalItems.forEach((it) => {
+    state.modalItems.forEach((it, idx) => {
+      if (it.row_type === 'task') {
+        curTaskIdx = idx;
+        taskSums[curTaskIdx] = 0;
+        return;
+      }
       if (isValidEngItem(it)) {
         validCount++;
         if (it.purch_confirmed) confirmedCount++;
@@ -831,8 +928,21 @@
       }
       const q = parseFloat(it.qty) || 0;
       const c = getEffectiveItemCost(it);
-      totalCost += q * c;
+      const lineSum = q * c;
+      totalCost += lineSum;
+      if (curTaskIdx >= 0) taskSums[curTaskIdx] = (taskSums[curTaskIdx] || 0) + lineSum;
     });
+
+    const tb = $('purchItemsTbody');
+    if (tb) {
+      Object.keys(taskSums).forEach((tIdx) => {
+        const fmtSub = taskSums[tIdx].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const b1 = tb.querySelector('[data-task-sub="' + tIdx + '"]');
+        const b2 = tb.querySelector('[data-task-sub-top="' + tIdx + '"]');
+        if (b1) b1.textContent = fmtSub;
+        if (b2) b2.textContent = fmtSub;
+      });
+    }
 
     const fmtTotal = totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     box.innerHTML = `

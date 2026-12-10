@@ -766,6 +766,7 @@
       }];
     }
     state.modalEngItems = parsedItems.map((it) => ({
+      row_type: it.row_type === 'task' ? 'task' : 'item',
       item: it.item || '',
       desc: it.desc || '',
       qty: it.qty != null ? String(it.qty) : '1',
@@ -874,37 +875,45 @@
           <!-- GEMINI AI ANALYSIS OUTPUT BOX -->
           <div id="aiAnalysisBox" class="ai-result-box hidden"></div>
 
-          <!-- ENGINEERING ITEM / COSTING TABLE -->
+          <!-- ENGINEERING ITEM / COSTING TABLE (EXCEL GRID + TASK GROUPING) -->
           <div class="eng-items-head">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <div class="eng-items-title">${esc(t('engItemsTitle'))}</div>
-              <div class="erp-site-bar" id="erpSiteBar">
-                <button type="button" class="erp-site-btn ${state.erpSite === 'ALL' ? 'active' : ''}" data-erp-site="ALL">${esc(t('erpSiteAll'))}</button>
-                <button type="button" class="erp-site-btn ${state.erpSite === 'BD' ? 'active' : ''}" data-erp-site="BD">BD (Binh Duong)</button>
-                <button type="button" class="erp-site-btn ${state.erpSite === 'HD' ? 'active' : ''}" data-erp-site="HD">HD (Hai Duong)</button>
-              </div>
             </div>
             ${editable ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-xs" id="btnXlUndo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
+                <button type="button" class="btn btn-xs" id="btnXlRedo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
+                <button type="button" class="btn btn-xs btn-amber" id="btnAddEngTask">📁 + เพิ่มหัวข้อ Task</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnAddEngItem">${esc(t('btnAddEngItem'))}</button>
               </div>
             ` : ''}
           </div>
+          <div class="xl-bar">
+            <span class="xl-hint">
+              📊 <b>Excel Grid:</b>
+              <span class="xl-kbd">Ctrl+C</span> Copy
+              <span class="xl-kbd">Ctrl+V</span> Paste จาก Excel (เพิ่มแถวอัตโนมัติ)
+              <span class="xl-kbd">Ctrl+X</span> Cut
+              <span class="xl-kbd">Ctrl+Z</span> Undo
+              <span class="xl-kbd">Ctrl+A</span> เลือกทั้งหมด
+            </span>
+          </div>
           <div class="items-table-wrap">
-            <table class="eng-items-table">
+            <table class="eng-items-table xl-table" id="engItemsTable">
               <thead>
                 <tr>
-                  <th style="width:32px; text-align:center">#</th>
-                  <th style="width:175px">${esc(t('thEngItem'))}</th>
-                  <th style="min-width:260px">${esc(t('thEngDesc'))}</th>
-                  <th style="width:68px">${esc(t('thEngQty'))}</th>
+                  <th style="width:34px; text-align:center">#</th>
+                  <th style="width:170px">${esc(t('thEngItem'))}</th>
+                  <th style="min-width:250px">${esc(t('thEngDesc'))}</th>
+                  <th style="width:72px">${esc(t('thEngQty'))}</th>
                   <th style="width:68px">${esc(t('thEngUm'))}</th>
-                  <th style="width:105px">${esc(t('thEngUnitCost'))}</th>
-                  <th style="width:105px">${esc(t('thEngCurrCost'))}</th>
-                  <th style="width:105px">${esc(t('thEngManualCost'))}</th>
-                  <th style="width:124px">${esc(t('thEngPurchPrice'))}</th>
-                  <th style="width:148px">${esc(t('thEngSpecDoc'))}</th>
-                  <th style="width:136px; text-align:center">${esc(t('thEngPurchConfirm'))}</th>
+                  <th style="width:104px">${esc(t('thEngUnitCost'))}</th>
+                  <th style="width:104px">${esc(t('thEngCurrCost'))}</th>
+                  <th style="width:104px">${esc(t('thEngManualCost'))}</th>
+                  <th style="width:120px">${esc(t('thEngPurchPrice'))}</th>
+                  <th style="width:142px">${esc(t('thEngSpecDoc'))}</th>
+                  <th style="width:132px; text-align:center">${esc(t('thEngPurchConfirm'))}</th>
                   ${editable ? '<th style="width:36px"></th>' : ''}
                 </tr>
               </thead>
@@ -958,16 +967,57 @@
     `;
 
     $('detailModal').style.display = 'flex';
+    if (state.xlGrid && state.xlGrid.destroy) { state.xlGrid.destroy(); state.xlGrid = null; }
+    const makeEmptyEngRow = () => ({
+      row_type: 'item', item: '', desc: '', qty: '1', um: 'Set',
+      unit_cost: '', current_cost: '', manual_cost: '',
+      purch_price: '', purch_updated_at: '', purch_by: '',
+      purch_confirmed: false, site: '', spec_files: []
+    });
+    if (window.KSPExcelGrid && $('engItemsTbody')) {
+      state.xlGrid = KSPExcelGrid.attach({
+        tbody: $('engItemsTbody'),
+        editable: editable,
+        btnUndo: $('btnXlUndo'),
+        btnRedo: $('btnXlRedo'),
+        columns: [
+          { field: 'item' },
+          { field: 'desc' },
+          { field: 'qty', numeric: true },
+          { field: 'um' },
+          { field: 'unit_cost', numeric: true },
+          { field: 'current_cost', numeric: true },
+          { field: 'manual_cost', numeric: true }
+        ],
+        getRows: () => state.modalEngItems,
+        setRows: (next) => { state.modalEngItems = next; },
+        createEmptyRow: makeEmptyEngRow,
+        onMutate: () => { renderEngItemsTable(editable); }
+      });
+    }
     renderEngItemsTable(editable);
 
-    if ($('btnAddEngItem')) {
-      $('btnAddEngItem').addEventListener('click', () => {
+    if ($('btnAddEngTask')) {
+      $('btnAddEngTask').addEventListener('click', () => {
+        if (state.xlGrid) state.xlGrid.pushUndo();
+        const taskNum = state.modalEngItems.filter((x) => x.row_type === 'task').length + 1;
         state.modalEngItems.push({
-          item: '', desc: '', qty: '1', um: 'Set',
+          row_type: 'task', item: '', desc: 'Task ' + taskNum + ': ', qty: '', um: '',
           unit_cost: '', current_cost: '', manual_cost: '',
           purch_price: '', purch_updated_at: '', purch_by: '',
           purch_confirmed: false, site: '', spec_files: []
         });
+        state.modalEngItems.push(makeEmptyEngRow());
+        renderEngItemsTable(editable);
+        const lastTaskInp = $('engItemsTbody').querySelector('input[data-task-idx="' + (state.modalEngItems.length - 2) + '"]');
+        if (lastTaskInp) { lastTaskInp.focus(); lastTaskInp.setSelectionRange(lastTaskInp.value.length, lastTaskInp.value.length); }
+      });
+    }
+
+    if ($('btnAddEngItem')) {
+      $('btnAddEngItem').addEventListener('click', () => {
+        if (state.xlGrid) state.xlGrid.pushUndo();
+        state.modalEngItems.push(makeEmptyEngRow());
         renderEngItemsTable(editable);
       });
     }
@@ -1415,68 +1465,162 @@
     const tb = $('engItemsTbody');
     if (!tb) return;
     const dis = editable ? '' : 'disabled';
-    tb.innerHTML = state.modalEngItems.map((it, idx) => {
+    const colSpanAll = editable ? 12 : 11;
+    const hasTasks = state.modalEngItems.some((x) => x.row_type === 'task');
+    let itemSeq = 0;
+    let taskSeq = 0;
+    let activeTaskIdx = -1;
+    let activeTaskCount = 0;
+    let activeTaskSum = 0;
+    const htmlParts = [];
+
+    const pushSubtotalRow = () => {
+      if (!hasTasks || activeTaskIdx < 0) return;
+      const tTitle = String((state.modalEngItems[activeTaskIdx] && state.modalEngItems[activeTaskIdx].desc) || '').trim() || ('Task ' + taskSeq);
+      htmlParts.push(`
+        <tr class="xl-subtotal-row">
+          <td colspan="${colSpanAll - 3}" style="text-align:right">
+            รวมย่อยหัวข้อ: <span data-task-sub-name="${activeTaskIdx}">${esc(tTitle)}</span>
+            <span style="font-weight:500; opacity:.8">(${activeTaskCount} รายการ)</span>
+          </td>
+          <td colspan="3" style="text-align:right">
+            <span class="xl-sub-val" data-task-sub="${activeTaskIdx}">${activeTaskSum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </td>
+        </tr>
+      `);
+    };
+
+    state.modalEngItems.forEach((it, idx) => {
+      if (it.row_type === 'task') {
+        pushSubtotalRow();
+        taskSeq++;
+        activeTaskIdx = idx;
+        activeTaskCount = 0;
+        activeTaskSum = 0;
+        htmlParts.push(`
+          <tr class="xl-task-row" data-task-row="${idx}">
+            <td colspan="${colSpanAll}">
+              <div class="xl-task-wrap">
+                <span class="xl-task-badge">📁 Task ${taskSeq}</span>
+                ${editable
+                  ? `<input type="text" class="xl-task-input" data-task-idx="${idx}" value="${esc(it.desc)}" placeholder="ระบุชื่อหัวข้อใหญ่ / หมวดหมู่งาน...">`
+                  : `<span class="xl-task-title-ro">${esc(it.desc || ('Task ' + taskSeq))}</span>`}
+                <span class="xl-task-sub">รวม: <b data-task-sub-top="${idx}">0.00</b></span>
+                ${editable ? `<button type="button" class="btn btn-xs btn-primary" data-task-add-item="${idx}">+ เพิ่ม Item</button>` : ''}
+                ${editable ? `<button type="button" class="btn btn-xs btn-danger" data-ei-del="${idx}" title="ลบหัวข้อ Task นี้">✕</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      itemSeq++;
+      const q = parseFloat(it.qty) || 0;
+      const c = getEffectiveItemCost(it);
+      if (activeTaskIdx >= 0) { activeTaskCount++; activeTaskSum += q * c; }
+
       const itemTrim = String(it.item || '').trim();
       const isNew = itemTrim.toUpperCase() === 'NEW';
       const showNewBtn = editable && !itemTrim;
       const specFiles = Array.isArray(it.spec_files) ? it.spec_files : [];
       const rowCls = [it.purch_confirmed ? 'item-confirmed' : '', isNew ? 'item-new-row' : ''].filter(Boolean).join(' ');
-      return `
-      <tr class="${rowCls}">
-        <td style="text-align:center; color:var(--muted)">${idx + 1}</td>
-        <td>
-          <div class="item-cell-wrap">
-            <input type="text" autocomplete="off" class="${isNew ? 'item-is-new' : ''}" data-ei-idx="${idx}" data-ei-field="item" data-ac="1" value="${esc(it.item)}" placeholder="${esc(t('phEngItem'))}" ${dis}>
-            ${editable ? `<button type="button" class="btn-new-tag ${showNewBtn ? '' : 'hidden'}" data-ei-new="${idx}" title="NEW Item">NEW</button>` : ''}
-          </div>
-        </td>
-        <td>
-          <input type="text" autocomplete="off" data-ei-idx="${idx}" data-ei-field="desc" data-ac="1" value="${esc(it.desc)}" placeholder="${esc(t('phEngDesc'))}" ${dis}>
-        </td>
-        <td><input type="number" min="0" step="any" data-ei-idx="${idx}" data-ei-field="qty" value="${esc(it.qty)}" ${dis}></td>
-        <td><input type="text" data-ei-idx="${idx}" data-ei-field="um" value="${esc(it.um)}" placeholder="${esc(t('phEngUm'))}" ${dis}></td>
-        <td><input type="number" min="0" step="any" class="cost-erp" data-ei-idx="${idx}" data-ei-field="unit_cost" value="${esc(it.unit_cost)}" placeholder="0" ${dis}></td>
-        <td><input type="number" min="0" step="any" class="cost-erp" data-ei-idx="${idx}" data-ei-field="current_cost" value="${esc(it.current_cost)}" placeholder="0" ${dis}></td>
-        <td><input type="number" min="0" step="any" class="cost-manual" data-ei-idx="${idx}" data-ei-field="manual_cost" value="${esc(it.manual_cost)}" placeholder="${esc(t('phManualCost'))}" ${dis}></td>
-        <td>
-          ${(it.purch_price !== '' && it.purch_price != null && !isNaN(Number(it.purch_price)) && Number(it.purch_price) > 0)
-            ? `<div class="purch-price-box has-price" title="${esc([it.purch_by, it.purch_updated_at, it.purch_note].filter(Boolean).join(' · '))}">
-                 <span>${Number(it.purch_price).toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
-                 ${it.purch_updated_at ? `<span class="purch-price-sub">${esc(String(it.purch_updated_at).slice(0, 10))}</span>` : ''}
-               </div>`
-            : `<div class="purch-price-box no-price">${esc(t('purchPriceWait'))}</div>`}
-        </td>
-        <td>
-          <div class="spec-cell">
-            ${specFiles.map((sf, sIdx) => `
-              <div class="spec-file-row">
-                ${sf.url
-                  ? `<a class="spec-file-link" href="${esc(sf.url)}" target="_blank" title="${esc(sf.name)}">📄 ${esc(sf.name)}</a>`
-                  : `<span class="spec-file-link" title="${esc(sf.name)}">📄 ${esc(sf.name)}</span>`}
-                ${editable ? `<button type="button" class="spec-rm-btn" data-spec-rm-row="${idx}" data-spec-rm-idx="${sIdx}">✕</button>` : ''}
-              </div>
-            `).join('')}
-            ${editable ? `
-              <label class="btn btn-xs ${isNew && !specFiles.length ? 'btn-amber' : ''}" style="cursor:pointer; width:fit-content;">
-                ${esc(specFiles.length ? t('btnAddMoreSpec') : t('btnAttachSpec'))}
-                <input type="file" multiple data-spec-upload="${idx}" class="hidden">
-              </label>
-            ` : (!specFiles.length ? '<span style="color:var(--muted); font-size:11px">-</span>' : '')}
-          </div>
-        </td>
-        <td style="text-align:center">
-          <span class="purch-badge ${it.purch_confirmed ? 'purch-badge-ok' : 'purch-badge-wait'}">
-            ${esc(it.purch_confirmed ? t('purchConfirmed') : t('purchPending'))}
-          </span>
-        </td>
-        ${editable ? `
-          <td style="text-align:center">
-            <button type="button" class="btn btn-xs btn-danger" data-ei-del="${idx}" ${state.modalEngItems.length <= 1 ? 'disabled' : ''}>✕</button>
+      htmlParts.push(`
+        <tr class="${rowCls}" data-ei-row="${idx}">
+          <td class="xl-row-num">${itemSeq}</td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="0">
+            <div class="item-cell-wrap" style="gap:0">
+              <input type="text" autocomplete="off" class="xl-inp ${isNew ? 'item-is-new' : ''}" data-ei-idx="${idx}" data-ei-field="item" value="${esc(it.item)}" placeholder="${esc(t('phEngItem'))}" ${dis}>
+              ${editable ? `<button type="button" class="btn-new-tag ${showNewBtn ? '' : 'hidden'}" data-ei-new="${idx}" style="margin-right:4px" title="NEW Item">NEW</button>` : ''}
+            </div>
           </td>
-        ` : ''}
-      </tr>
-    `;
-    }).join('');
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="1">
+            <input type="text" autocomplete="off" class="xl-inp" data-ei-idx="${idx}" data-ei-field="desc" value="${esc(it.desc)}" placeholder="${esc(t('phEngDesc'))}" ${dis}>
+          </td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="2">
+            <input type="number" min="0" step="any" class="xl-inp xl-num" data-ei-idx="${idx}" data-ei-field="qty" value="${esc(it.qty)}" ${dis}>
+          </td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="3">
+            <input type="text" class="xl-inp" data-ei-idx="${idx}" data-ei-field="um" value="${esc(it.um)}" placeholder="${esc(t('phEngUm'))}" ${dis}>
+          </td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="4">
+            <input type="number" min="0" step="any" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="unit_cost" value="${esc(it.unit_cost)}" placeholder="0" ${dis}>
+          </td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="5">
+            <input type="number" min="0" step="any" class="xl-inp xl-num cost-erp" data-ei-idx="${idx}" data-ei-field="current_cost" value="${esc(it.current_cost)}" placeholder="0" ${dis}>
+          </td>
+          <td class="xl-cell" data-xl-r="${idx}" data-xl-c="6">
+            <input type="number" min="0" step="any" class="xl-inp xl-num cost-manual" data-ei-idx="${idx}" data-ei-field="manual_cost" value="${esc(it.manual_cost)}" placeholder="${esc(t('phManualCost'))}" ${dis}>
+          </td>
+          <td class="xl-pad">
+            ${(it.purch_price !== '' && it.purch_price != null && !isNaN(Number(it.purch_price)) && Number(it.purch_price) > 0)
+              ? `<div class="purch-price-box has-price" title="${esc([it.purch_by, it.purch_updated_at, it.purch_note].filter(Boolean).join(' · '))}">
+                   <span>${Number(it.purch_price).toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
+                   ${it.purch_updated_at ? `<span class="purch-price-sub">${esc(String(it.purch_updated_at).slice(0, 10))}</span>` : ''}
+                 </div>`
+              : `<div class="purch-price-box no-price">${esc(t('purchPriceWait'))}</div>`}
+          </td>
+          <td class="xl-pad">
+            <div class="spec-cell">
+              ${specFiles.map((sf, sIdx) => `
+                <div class="spec-file-row">
+                  ${sf.url
+                    ? `<a class="spec-file-link" href="${esc(sf.url)}" target="_blank" title="${esc(sf.name)}">📄 ${esc(sf.name)}</a>`
+                    : `<span class="spec-file-link" title="${esc(sf.name)}">📄 ${esc(sf.name)}</span>`}
+                  ${editable ? `<button type="button" class="spec-rm-btn" data-spec-rm-row="${idx}" data-spec-rm-idx="${sIdx}">✕</button>` : ''}
+                </div>
+              `).join('')}
+              ${editable ? `
+                <label class="btn btn-xs ${isNew && !specFiles.length ? 'btn-amber' : ''}" style="cursor:pointer; width:fit-content;">
+                  ${esc(specFiles.length ? t('btnAddMoreSpec') : t('btnAttachSpec'))}
+                  <input type="file" multiple data-spec-upload="${idx}" class="hidden">
+                </label>
+              ` : (!specFiles.length ? '<span style="color:var(--muted); font-size:11px">-</span>' : '')}
+            </div>
+          </td>
+          <td class="xl-pad" style="text-align:center">
+            <span class="purch-badge ${it.purch_confirmed ? 'purch-badge-ok' : 'purch-badge-wait'}">
+              ${esc(it.purch_confirmed ? t('purchConfirmed') : t('purchPending'))}
+            </span>
+          </td>
+          ${editable ? `
+            <td class="xl-pad" style="text-align:center">
+              <button type="button" class="btn btn-xs btn-danger" data-ei-del="${idx}" ${state.modalEngItems.length <= 1 ? 'disabled' : ''}>✕</button>
+            </td>
+          ` : ''}
+        </tr>
+      `);
+    });
+    pushSubtotalRow();
+
+    tb.innerHTML = htmlParts.join('');
+
+    tb.querySelectorAll('input[data-task-idx]').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const i = Number(e.target.dataset.taskIdx);
+        state.modalEngItems[i].desc = e.target.value;
+        const lbl = tb.querySelector('[data-task-sub-name="' + i + '"]');
+        if (lbl) lbl.textContent = e.target.value.trim() || 'Task';
+      });
+    });
+
+    tb.querySelectorAll('button[data-task-add-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.xlGrid) state.xlGrid.pushUndo();
+        const tIdx = Number(btn.dataset.taskAddItem);
+        // Find end of this task group (right before next task row)
+        let insAt = tIdx + 1;
+        while (insAt < state.modalEngItems.length && state.modalEngItems[insAt].row_type !== 'task') insAt++;
+        state.modalEngItems.splice(insAt, 0, {
+          row_type: 'item', item: '', desc: '', qty: '1', um: 'Set',
+          unit_cost: '', current_cost: '', manual_cost: '',
+          purch_price: '', purch_updated_at: '', purch_by: '',
+          purch_confirmed: false, site: '', spec_files: []
+        });
+        renderEngItemsTable(editable);
+        if (state.xlGrid) state.xlGrid.focusCell(insAt, 0, false);
+      });
+    });
 
     tb.querySelectorAll('input[data-ei-idx]').forEach((inp) => {
       inp.addEventListener('input', (e) => {
@@ -1491,44 +1635,16 @@
           if (tr) tr.classList.toggle('item-new-row', isNewNow);
           const nb = tr ? tr.querySelector('[data-ei-new]') : null;
           if (nb) nb.classList.toggle('hidden', valTrim.length > 0);
-          if (isNewNow) hideErpAc();
-          else openErpAc(e.target, i, editable, 'job');
-        } else if (e.target.dataset.ac === '1') {
-          openErpAc(e.target, i, editable, 'job');
         }
         updateEngItemsSummary();
       });
-
-      if (inp.dataset.ac === '1') {
-        inp.addEventListener('focus', (e) => {
-          const v = e.target.value.trim();
-          if (v.length >= 2 && v.toUpperCase() !== 'NEW') openErpAc(e.target, Number(e.target.dataset.eiIdx), editable, 'job');
-        });
-        inp.addEventListener('blur', () => { setTimeout(hideErpAc, 160); });
-        inp.addEventListener('keydown', (e) => {
-          const menu = $('erpAcMenu');
-          if (!menu || menu.classList.contains('hidden') || !state.acResults.length) return;
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            state.acActiveIdx = (state.acActiveIdx + 1) % state.acResults.length;
-            renderErpAcMenu();
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            state.acActiveIdx = (state.acActiveIdx - 1 + state.acResults.length) % state.acResults.length;
-            renderErpAcMenu();
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            applyErpItemToRow(state.acActiveIdx);
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            hideErpAc();
-          }
-        });
-      }
     });
 
     tb.querySelectorAll('[data-ei-new]').forEach((btn) => {
-      btn.addEventListener('click', () => markRowAsNew(Number(btn.dataset.eiNew), 'job', editable));
+      btn.addEventListener('click', () => {
+        if (state.xlGrid) state.xlGrid.pushUndo();
+        markRowAsNew(Number(btn.dataset.eiNew), 'job', editable);
+      });
     });
 
     tb.querySelectorAll('input[data-spec-upload]').forEach((inp) => {
@@ -1553,12 +1669,14 @@
       btn.addEventListener('click', () => {
         const i = Number(btn.dataset.eiDel);
         if (state.modalEngItems.length > 1) {
+          if (state.xlGrid) state.xlGrid.pushUndo();
           state.modalEngItems.splice(i, 1);
           renderEngItemsTable(editable);
         }
       });
     });
 
+    if (state.xlGrid) state.xlGrid.paintSelection();
     updateEngItemsSummary();
   }
 
@@ -1628,7 +1746,15 @@
     let totalCost = 0;
     let validCount = 0;
     let confirmedCount = 0;
-    state.modalEngItems.forEach((it) => {
+    const taskSums = {};
+    let curTaskIdx = -1;
+
+    state.modalEngItems.forEach((it, idx) => {
+      if (it.row_type === 'task') {
+        curTaskIdx = idx;
+        taskSums[curTaskIdx] = 0;
+        return;
+      }
       const hasVal = String(it.item || '').trim() || String(it.desc || '').trim() ||
         String(it.unit_cost || '').trim() || String(it.current_cost || '').trim() || String(it.manual_cost || '').trim();
       if (hasVal) {
@@ -1637,8 +1763,23 @@
       }
       const q = parseFloat(it.qty) || 0;
       const c = getEffectiveItemCost(it);
-      totalCost += q * c;
+      const lineSum = q * c;
+      totalCost += lineSum;
+      if (curTaskIdx >= 0) taskSums[curTaskIdx] = (taskSums[curTaskIdx] || 0) + lineSum;
     });
+
+    // Update live per-task subtotals in DOM
+    const tb = $('engItemsTbody');
+    if (tb) {
+      Object.keys(taskSums).forEach((tIdx) => {
+        const fmtSub = taskSums[tIdx].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const b1 = tb.querySelector('[data-task-sub="' + tIdx + '"]');
+        const b2 = tb.querySelector('[data-task-sub-top="' + tIdx + '"]');
+        if (b1) b1.textContent = fmtSub;
+        if (b2) b2.textContent = fmtSub;
+      });
+    }
+
     const fmtTotal = totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     box.innerHTML = `
       <span>${esc(t('engItemsConfirmCount', { ok: confirmedCount, total: validCount }))}</span>
