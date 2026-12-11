@@ -1332,9 +1332,7 @@
     $('schInPrio').value = sc.priority || 'NORMAL';
     $('schInOwner').value = sc.owner || '';
     $('schInRemark').value = sc.remark || '';
-    $('schInReason').value = '';
     $('schModMsg').textContent = '';
-    $('schReasonWrap').classList.toggle('hidden', !sc.due_date);
 
     // Render CO Line Details if in CO mode
     var coWrap = $('coLinesWrap');
@@ -1397,14 +1395,9 @@
     var pr = $('schInPrio').value;
     var owner = $('schInOwner').value.trim();
     var remark = $('schInRemark').value.trim();
-    var reason = $('schInReason').value.trim();
+    var reason = '';
 
     if (due && st === 'PENDING_DATE') st = 'CONFIRMED';
-    if (oldDue && due && oldDue !== due && !reason) {
-      $('schModMsg').textContent = t('schNeedReason');
-      $('schInReason').focus();
-      return;
-    }
 
     $('btnSaveSchMod').disabled = true;
     $('schModMsg').textContent = 'Saving...';
