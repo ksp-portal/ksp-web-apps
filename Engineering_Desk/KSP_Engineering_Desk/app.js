@@ -928,7 +928,8 @@
               <tbody id="engItemsTbody"></tbody>
             </table>
           </div>
-          <div class="eng-items-summary" id="engItemsSummary"></div>
+          <div class="eng-items-summary" id="engItemsSummary" data-req-no="${esc(rec.request_no || '')}" data-sell-price="${esc(rec.selling_price || '')}"></div>
+          <div class="eng-items-summary" id="engSellTargetBar" style="margin-top:6px;"></div>
 
           <div class="grid-2" style="margin-top:12px">
             <div>
@@ -1906,6 +1907,38 @@
       <span>${esc(t('engItemsConfirmCount', { ok: confirmedCount, total: validCount }))}</span>
       <span>${esc(t('engItemsTotalLbl'))} <b>${fmtTotal}</b> <small style="color:var(--muted)">${esc(t('erpCostRuleHint'))}</small></span>
     `;
+
+    const stBar = $('engSellTargetBar');
+    if (stBar) {
+      let sp = Number(String(box.dataset.sellPrice || '').replace(/,/g, '').trim());
+      if (!sp || isNaN(sp)) {
+        try {
+          const lsVal = localStorage.getItem('ksp_req_sell_price_' + (box.dataset.reqNo || ''));
+          if (lsVal) sp = Number(String(lsVal).replace(/,/g, '').trim());
+        } catch (e) {}
+      }
+      if (sp > 0) {
+        const targetCost = sp * 0.88;
+        const fmtSp = sp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmtTarget = targetCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const actualPct = ((sp - totalCost) / sp) * 100;
+        const diff = targetCost - totalCost;
+        const fmtDiff = Math.abs(diff).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const badgeHtml = diff >= -0.005
+          ? `<span class="status-badge st-COMPLETED">✅ ${esc(t('lblProfitActualRo'))}: ${actualPct.toFixed(2)}% · ${esc(t('lblUnderTargetRo'))} ${fmtDiff})</span>`
+          : `<span class="status-badge st-CANCELLED">⚠️ ${esc(t('lblProfitActualRo'))}: ${actualPct.toFixed(2)}% · ${esc(t('lblOverTargetRo'))} ${fmtDiff}</span>`;
+        stBar.innerHTML = `
+          <span>${esc(t('lblSellPriceRo'))} <b>${fmtSp}</b></span>
+          <span>${esc(t('lblTargetCost12Ro'))} <b>${fmtTarget}</b></span>
+          <span>${badgeHtml}</span>
+        `;
+      } else {
+        stBar.innerHTML = `
+          <span>${esc(t('lblSellPriceRo'))} <span style="color:var(--muted)">${esc(t('lblSellPriceNotSet'))}</span></span>
+          <span>${esc(t('lblTargetCost12Ro'))} <span style="color:var(--muted)">—</span></span>
+        `;
+      }
+    }
   }
 
   /* ==================== SHARED FREQUENT ITEM KITS ==================== */

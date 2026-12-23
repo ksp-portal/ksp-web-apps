@@ -131,6 +131,7 @@
     var cEnd = colIdx(h, ['end_date', 'enddate']);
     var cCust = colIdx(h, ['name', 'customername']);
     var cTask = colIdx(h, ['task']);
+    var cTaskDesc = colIdx(h, ['task_description', 'task_desc', 'task_name']);
     var cItem = colIdx(h, ['item']);
     var cIDesc = colIdx(h, ['item_description']);
     var cQty = colIdx(h, ['qty']);
@@ -175,18 +176,33 @@
           u: cUm >= 0 ? String(r[cUm] || '').trim() : '',
           src: '',
           s: 0, f: 0, w: 0, po: 0, pr: 0,
-          q: {}, tk: {}, poMap: {}, prMap: {}, jobMap: {}, kset: false
+          q: {}, tk: {}, qi: {}, tqi: {}, poMap: {}, prMap: {}, jobMap: {}, kset: false
         };
       }
       var pi = pIndex[pk];
-      var remain = num(r[cQty]) - (cIss >= 0 ? num(r[cIss]) : 0);
+      var qtyVal = num(r[cQty]);
+      var issVal = cIss >= 0 ? num(r[cIss]) : 0;
+      var remain = qtyVal - issVal;
       d.q[pi] = (d.q[pi] || 0) + remain;
+      var qPair = d.qi[pi] || (d.qi[pi] = [0, 0]);
+      qPair[0] += qtyVal; qPair[1] += issVal;
       if (cTask >= 0) {
         var tn = String(r[cTask] || '').trim() || '(blank)';
+        if (cTaskDesc >= 0) {
+          var tdVal = String(r[cTaskDesc] || '').trim();
+          if (tdVal) {
+            var pObj = projects[pi];
+            if (!pObj.tn) pObj.tn = {};
+            if (!pObj.tn[tn]) pObj.tn[tn] = tdVal;
+          }
+        }
         var ti = taskIdx[tn];
         if (ti === undefined) { ti = taskIdx[tn] = tasks.length; tasks.push(tn); }
         var tm = d.tk[ti] || (d.tk[ti] = {});
         tm[pi] = (tm[pi] || 0) + remain;
+        var tqm = d.tqi[ti] || (d.tqi[ti] = {});
+        var tqPair = tqm[pi] || (tqm[pi] = [0, 0]);
+        tqPair[0] += qtyVal; tqPair[1] += issVal;
       }
     }
 
@@ -486,6 +502,25 @@
           });
           if (has) tqClean[ti] = mm;
         });
+        var qiClean = {};
+        if (d.qi) {
+          Object.keys(d.qi).forEach(function (pi) {
+            var p = d.qi[pi];
+            if (Math.abs(p[0]) > 1e-9 || Math.abs(p[1]) > 1e-9) qiClean[pi] = [rnd(p[0]), rnd(p[1])];
+          });
+        }
+        var tqiClean = {};
+        if (d.tqi) {
+          Object.keys(d.tqi).forEach(function (ti) {
+            var mm = {};
+            var has = false;
+            Object.keys(d.tqi[ti]).forEach(function (pi) {
+              var p = d.tqi[ti][pi];
+              if (Math.abs(p[0]) > 1e-9 || Math.abs(p[1]) > 1e-9) { mm[pi] = [rnd(p[0]), rnd(p[1])]; has = true; }
+            });
+            if (has) tqiClean[ti] = mm;
+          });
+        }
         var pol = Object.keys(d.poMap).sort().map(function (k) {
           var v = d.poMap[k]; return [k, rnd(v.q), v.prom, v.due, v.vnd];
         });
@@ -495,12 +530,15 @@
         var jbl = Object.keys(d.jobMap).sort().map(function (k) {
           var v = d.jobMap[k]; return [k, rnd(v.rel), rnd(v.com), rnd(v.rem), v.fin, v.st];
         });
-        return {
+        var rec = {
           c: d.c, d: d.d, u: d.u, src: d.src,
           cat: category(d.c, d.src),
           s: rnd(d.s), f: rnd(d.f), po: rnd(d.po), pr: rnd(d.pr), w: rnd(d.w),
           pol: pol, prl: prl, jbl: jbl, q: qClean, tq: tqClean
         };
+        if (Object.keys(qiClean).length) rec.qi = qiClean;
+        if (Object.keys(tqiClean).length) rec.tqi = tqiClean;
+        return rec;
       }).sort(function (a, b) {
         if (a.cat !== b.cat) return a.cat - b.cat;
         var x = key(a.c), y = key(b.c);

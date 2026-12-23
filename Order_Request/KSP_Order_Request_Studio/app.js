@@ -1846,6 +1846,29 @@
             </tfoot>
           </table>
         </div>
+        <div id="m_margin_box" style="margin-top:10px; padding:12px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--border);">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+            <div>
+              <label class="field-label" for="m_sell_price" style="margin-bottom:5px; font-weight:700;">💰 ${esc(t('lblSellPrice'))}</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="text" inputmode="decimal" id="m_sell_price" placeholder="${esc(t('phSellPrice'))}" style="flex:1; text-align:right; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums;">
+                <button type="button" class="btn btn-primary btn-xs" id="btnSaveSellPrice" style="white-space:nowrap; height:34px;">${esc(t('btnSaveSellPrice'))}</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="m_target_cost" style="margin-bottom:5px; font-weight:700;">🎯 ${esc(t('lblTargetCost12'))}</label>
+              <input type="text" id="m_target_cost" readonly value="—" style="text-align:right; font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; opacity:.95; cursor:default;">
+            </div>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <div style="font-size:11.5px; color:var(--muted); font-weight:600;">${esc(t('lblMarginCheck'))}</div>
+              <div id="m_margin_status" style="font-size:12.5px; font-weight:700; min-height:22px;"></div>
+              ${total > 0 ? `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);">
+                <span>${esc(t('lblSuggestedSell'))} <b style="color:var(--accent)">${fmtMoney(total / 0.88)}</b></span>
+                <button type="button" class="btn btn-xs" id="btnUseSuggestedSell">${esc(t('btnUseSuggestedSell'))}</button>
+              </div>` : ''}
+            </div>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -2031,6 +2054,93 @@
     `;
 
     $('detailModal').style.display = 'flex';
+
+    // Wire Selling Price & 12% Target Cost Calculator (persisted per request_no in localStorage)
+    const sellInput = $('m_sell_price');
+    const targetInput = $('m_target_cost');
+    const marginStatus = $('m_margin_status');
+    if (sellInput && targetInput && marginStatus) {
+      const actualCostTotal = calcEngineeringTotal(engItems.filter((it) => it && it.row_type !== 'task'));
+      const sellKey = 'ksp_req_sell_price_' + rec.request_no;
+      const parseSell = (raw) => {
+        const cleaned = String(raw || '').replace(/,/g, '').trim();
+        if (!cleaned) return NaN;
+        const n = Number(cleaned);
+        return isFinite(n) && n >= 0 ? n : NaN;
+      };
+      const recalcMargin = () => {
+        const sp = parseSell(sellInput.value);
+        if (isNaN(sp) || sp <= 0) {
+          targetInput.value = '—';
+          marginStatus.innerHTML = `<span style="color:var(--muted)">—</span>`;
+          try { localStorage.removeItem(sellKey); } catch (e) {}
+          return;
+        }
+        try { localStorage.setItem(sellKey, String(sp)); } catch (e) {}
+        const targetCost = sp * 0.88; // 12% profit margin: (Sell - Cost) / Sell = 12% => Cost = Sell * 0.88
+        targetInput.value = fmtMoney(targetCost);
+        const actualProfitPct = ((sp - actualCostTotal) / sp) * 100;
+        const diff = targetCost - actualCostTotal;
+        if (diff >= -0.005) {
+          marginStatus.innerHTML = `<span class="status-badge st-COMPLETED">✅ ${esc(t('lblProfitActual'))}: ${actualProfitPct.toFixed(2)}% · ${esc(t('lblUnderTarget'))} ${fmtMoney(Math.abs(diff))})</span>`;
+        } else {
+          marginStatus.innerHTML = `<span class="status-badge st-CANCELLED">⚠️ ${esc(t('lblProfitActual'))}: ${actualProfitPct.toFixed(2)}% · ${esc(t('lblOverTarget'))} ${fmtMoney(Math.abs(diff))}</span>`;
+        }
+      };
+      try {
+        const cloudSell = (rec.selling_price !== undefined && rec.selling_price !== null && String(rec.selling_price).trim() !== '')
+          ? Number(String(rec.selling_price).replace(/,/g, ''))
+          : NaN;
+        if (!isNaN(cloudSell) && cloudSell > 0) {
+          sellInput.value = fmtMoney(cloudSell);
+        } else {
+          const savedSell = localStorage.getItem(sellKey);
+          if (savedSell) sellInput.value = fmtMoney(Number(savedSell));
+        }
+      } catch (e) {}
+      recalcMargin();
+      sellInput.addEventListener('input', recalcMargin);
+      sellInput.addEventListener('blur', () => {
+        const sp = parseSell(sellInput.value);
+        if (!isNaN(sp) && sp > 0) sellInput.value = fmtMoney(sp);
+      });
+      if ($('btnUseSuggestedSell')) {
+        $('btnUseSuggestedSell').addEventListener('click', () => {
+          const suggested = Math.round((actualCostTotal / 0.88) * 100) / 100;
+          sellInput.value = fmtMoney(suggested);
+          recalcMargin();
+        });
+      }
+      if ($('btnSaveSellPrice')) {
+        $('btnSaveSellPrice').addEventListener('click', async () => {
+          const btn = $('btnSaveSellPrice');
+          const sp = parseSell(sellInput.value);
+          const sendVal = (!isNaN(sp) && sp > 0) ? sp : '';
+          if (state.authMode === 'auth' && state.session && window.KSPAuth && KSPAuth.apiUrl()) {
+            btn.disabled = true;
+            try {
+              const res = await KSPAuth.call('updateSellingPrice', {
+                token: state.session.token,
+                request_no: rec.request_no,
+                selling_price: sendVal
+              });
+              if (!res.ok) throw new Error(res.error || 'SAVE_FAILED');
+              rec.selling_price = res.selling_price || '';
+              showToast(t('msgSellPriceSaved'), 'ok');
+            } catch (err) {
+              showToast(err.message, 'err');
+            } finally {
+              btn.disabled = false;
+            }
+          } else {
+            rec.selling_price = sendVal ? String(sendVal) : '';
+            saveLocalRequests(state.dashboardRows);
+            showToast(t('msgSellPriceSaved'), 'ok');
+          }
+        });
+      }
+    }
+
     $('btnModalPreview').addEventListener('click', () => {
       state.previewRecord = rec;
       $('detailModal').style.display = 'none';

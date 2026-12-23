@@ -336,6 +336,7 @@ const I18N = {
       engineering_desk: 'บอร์ดรับช่วงต่องานออกแบบ / ประเมินราคา / วิศวกรรม (FEED, FARM, FOOD, SPECIAL, CO) พร้อมบันทึก BOQ และแนบไฟล์ส่งมอบ',
       purchasing_desk: 'ตรวจสอบและยืนยันราคาวัสดุ/อุปกรณ์ (ERP & NEW Items) จากทีมวิศวกรรม พร้อมแนบใบเสนอราคาซัพพลายเออร์',
       master_plan: 'วางแผนผลิต ติดตามสถานะโปรเจกต์ สต็อก PO / PR / Job และรายการของขาด (Shortage) พร้อมนำเข้าไฟล์ ERP CSV อัตโนมัติ',
+      project_management: 'ติดตามความคืบหน้าแต่ละโปรเจกต์ แผน Gantt Chart (Planned vs Actual + Sub-Steps + History) และสถานะรายการสินค้าแยก 2 สาขา HCM / HAN',
       worklog: 'ดูและวิเคราะห์การบันทึกเวลาทำงานของพนักงานไลน์ผลิต (ชั่วโมง HC/OT, รายคน, ราย Job, เครื่องจักร และตรวจสอบเวลา) แยกสาขา HCM / HAN'
     },
     err: {
@@ -392,6 +393,7 @@ const I18N = {
       engineering_desk: 'Engineering & quotation work desk (FEED, FARM, FOOD, SPECIAL, CO) with BOQ and deliverables',
       purchasing_desk: 'Review & confirm material/equipment prices (ERP & NEW Items) with supplier quotations',
       master_plan: 'Production master plan, project schedule, stock, PO / PR / Job & shortage tracking with ERP CSV import',
+      project_management: 'Project progress tracking, Gantt Chart (Planned vs Actual + Sub-Steps + Change Log) & project item readiness for HCM & HAN',
       worklog: 'View & analyze production line employee worklogs (HC/OT hours, workers, jobs, machines & time audit) for HCM & HAN'
     },
     err: {
@@ -448,6 +450,7 @@ const I18N = {
       engineering_desk: 'Bảng tiếp nhận thiết kế / báo giá / kỹ thuật (FEED, FARM, FOOD, SPECIAL, CO) kèm BOQ và bàn giao',
       purchasing_desk: 'Kiểm tra và xác nhận giá vật tư/thiết bị (ERP & NEW Items) kèm báo giá nhà cung cấp',
       master_plan: 'Kế hoạch sản xuất, tiến độ dự án, tồn kho, PO / PR / Job & vật tư thiếu (Shortage) từ ERP CSV',
+      project_management: 'Theo dõi tiến độ từng dự án, biểu đồ Gantt (Kế hoạch vs Thực tế + Bước con + Lịch sử) & trạng thái vật tư cho HCM & HAN',
       worklog: 'Xem & phân tích nhật ký giờ làm việc công nhân xưởng sản xuất (HC/TC, nhân viên, Job, máy móc & kiểm tra giờ) cho HCM & HAN'
     },
     err: {
@@ -504,6 +507,7 @@ const I18N = {
       engineering_desk: '工程与报价工作台 (FEED, FARM, FOOD, SPECIAL, CO)，支持 BOQ 与交付文件',
       purchasing_desk: '核对并确认物料/设备价格 (ERP & NEW Items) 及供应商报价单',
       master_plan: '生产主计划、项目交付进度、库存、PO / PR / Job 及缺料 (Shortage) 跟踪',
+      project_management: '项目进度跟踪、甘特图（计划 vs 实际 + 子步骤 + 修改记录）及项目物料齐套状态，支持 HCM 与 HAN 双站点',
       worklog: '查看与分析生产线员工工时记录（正班/加班、员工、Job、设备及工时审计），支持 HCM 与 HAN 站点'
     },
     err: {
@@ -528,6 +532,7 @@ const APPS = [
   { id: 'engineering_desk', icon: '🛠️', icCls: 'ic-ind', tag: 'Engineering', name: 'KSP Engineering Work Desk', href: 'Engineering_Desk/KSP_Engineering_Desk/KSP_Engineering_Desk.html' },
   { id: 'purchasing_desk', icon: '💰', icCls: 'ic-em', tag: 'Purchasing', name: 'KSP Purchasing Price Desk', href: 'Purchasing_Desk/KSP_Purchasing_Desk/KSP_Purchasing_Desk.html' },
   { id: 'master_plan', icon: '📅', icCls: 'ic-cyan', tag: 'Planning', name: 'KSP Master Plan', href: 'Master_Plan/KSP_Master_Plan/KSP_Master_Plan.html' },
+  { id: 'project_management', icon: '📊', icCls: 'ic-ind', tag: 'Project Mgmt', name: 'KSP Project Management', href: 'Project_Management/KSP_Project_Management/KSP_Project_Management.html' },
   { id: 'worklog', icon: '⏱️', icCls: 'ic-sky', tag: 'Production', name: 'KSP Production Worklog', href: 'Production_Worklog/KSP_Production_Worklog/KSP_Production_Worklog.html' }
 ];
 const OPEN_LBL = { th: 'เปิดใช้งาน', en: 'Open app', vi: 'Mở ứng dụng', zh: '打开应用' };

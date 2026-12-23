@@ -657,7 +657,8 @@
             </table>
           </div>
 
-          <div class="items-summary-bar" id="purchItemsSummary"></div>
+          <div class="items-summary-bar" id="purchItemsSummary" data-req-no="${esc(rec.request_no || '')}" data-sell-price="${esc(rec.selling_price || '')}"></div>
+          <div class="items-summary-bar" id="purchSellTargetBar" style="margin-top:6px;"></div>
 
           <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-success" id="btnSavePricesBottom">${esc(t('btnSavePrices'))}</button>
@@ -978,6 +979,38 @@
       <span>${esc(t('summaryConfirmCount', { ok: confirmedCount, total: validCount, newCnt: newCount }))}</span>
       <span>${esc(t('summaryTotalLbl'))} <b>${fmtTotal}</b> <small style="color:var(--muted)">${esc(t('costRuleHint'))}</small></span>
     `;
+
+    const stBar = $('purchSellTargetBar');
+    if (stBar) {
+      let sp = Number(String(box.dataset.sellPrice || '').replace(/,/g, '').trim());
+      if (!sp || isNaN(sp)) {
+        try {
+          const lsVal = localStorage.getItem('ksp_req_sell_price_' + (box.dataset.reqNo || ''));
+          if (lsVal) sp = Number(String(lsVal).replace(/,/g, '').trim());
+        } catch (e) {}
+      }
+      if (sp > 0) {
+        const targetCost = sp * 0.88;
+        const fmtSp = sp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmtTarget = targetCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const actualPct = ((sp - totalCost) / sp) * 100;
+        const diff = targetCost - totalCost;
+        const fmtDiff = Math.abs(diff).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const badgeHtml = diff >= -0.005
+          ? `<span class="status-badge st-COMPLETED">✅ ${esc(t('lblProfitActualRo'))}: ${actualPct.toFixed(2)}% · ${esc(t('lblUnderTargetRo'))} ${fmtDiff})</span>`
+          : `<span class="status-badge st-CANCELLED">⚠️ ${esc(t('lblProfitActualRo'))}: ${actualPct.toFixed(2)}% · ${esc(t('lblOverTargetRo'))} ${fmtDiff}</span>`;
+        stBar.innerHTML = `
+          <span>${esc(t('lblSellPriceRo'))} <b>${fmtSp}</b></span>
+          <span>${esc(t('lblTargetCost12Ro'))} <b>${fmtTarget}</b></span>
+          <span>${badgeHtml}</span>
+        `;
+      } else {
+        stBar.innerHTML = `
+          <span>${esc(t('lblSellPriceRo'))} <span style="color:var(--muted)">${esc(t('lblSellPriceNotSet'))}</span></span>
+          <span>${esc(t('lblTargetCost12Ro'))} <span style="color:var(--muted)">—</span></span>
+        `;
+      }
+    }
   }
 
   /* ==================== SAVE PURCHASING PRICES ==================== */

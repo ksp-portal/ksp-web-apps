@@ -646,20 +646,46 @@ html[data-theme="light"] .ai-result-text { background: #f8fafc !important; color
 
 /* Purchasing Desk Verification Table & Engineering Items Table in Light Mode */
 html[data-theme="light"] table.purch-table th,
+html[data-theme="light"] table.purch-items-table th,
 html[data-theme="light"] table.eng-items-table th {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
   border-color: #cbd5e1 !important;
 }
 html[data-theme="light"] table.purch-table td,
+html[data-theme="light"] table.purch-items-table td,
 html[data-theme="light"] table.eng-items-table td {
   background: #ffffff !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
 }
-html[data-theme="light"] table.purch-table tr.row-confirmed td {
+html[data-theme="light"] table.purch-table tr.row-confirmed td,
+html[data-theme="light"] table.purch-items-table tr.item-confirmed td {
   background: #f0fdf4 !important;
   color: #0f172a !important;
+}
+html[data-theme="light"] table.purch-items-table tr.item-new-row td {
+  background: #fffbeb !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] table.purch-items-table tr.item-new-row.item-confirmed td {
+  background: #f0fdf4 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .items-summary-bar {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .items-summary-bar b {
+  color: #0369a1 !important;
+}
+html[data-theme="light"] .items-summary-bar small {
+  color: #475569 !important;
+}
+html[data-theme="light"] .job-card:hover {
+  background: #f8fafc !important;
+  border-color: #0284c7 !important;
 }
 html[data-theme="light"] .item-code-pill {
   background: #e2e8f0 !important;

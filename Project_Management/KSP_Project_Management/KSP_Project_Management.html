@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KSP Project Management — Gantt Chart &amp; Project Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../../shared/theme_responsive.css?v=20261210">
+  <script src="../../shared/theme_responsive.js"></script>
+  <script src="../../shared/config.js"></script>
+  <script src="../../shared/auth.js"></script>
+  <script src="../../shared/data/company_profiles.js"></script>
+  <script src="../../Master_Plan/KSP_Master_Plan/parser.js"></script>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="brand-row">
+        <div class="brand-logo-wrap">
+          <img id="uiLogo" src="../../shared/assets/Logo_KSP_Vietnam_Transparent.png" alt="KSP Logo" onerror="this.classList.add('hidden');document.getElementById('uiLogoFallback').classList.remove('hidden');">
+          <span id="uiLogoFallback" class="brand-fallback hidden">KSP</span>
+        </div>
+        <div style="min-width:0;flex:1">
+          <div class="brand-title" data-i18n="appTitle">KSP Project Management</div>
+          <div class="brand-sub" data-i18n="appSub">ติดตามโปรเจกต์ · Gantt Chart · สถานะวัสดุ</div>
+        </div>
+      </div>
+
+      <!-- 4-Language Bar -->
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" data-lang="th">ไทย</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="vi">VI</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+      </div>
+
+      <!-- User Bar -->
+      <div class="user-bar" id="userBar">
+        <div class="user-info" id="userInfoText">👤 Local Mode · admin</div>
+        <div class="user-actions">
+          <button type="button" class="btn btn-xs" id="btnPortal" data-i18n="btnPortal">Portal</button>
+          <button type="button" class="btn btn-xs hidden" id="btnLogout" data-i18n="btnLogout">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-body">
+      <!-- Card 1: Site Selector & Sync Status -->
+      <div class="sb-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCardSite">1. โรงงาน / Site (แยกฐานข้อมูล 2 สาขา)</span>
+        </div>
+        <div class="seg-group" id="siteGroup" style="margin-bottom:8px">
+          <button type="button" class="seg-btn active" data-site="HCM">🏭 HCM (Binh Duong)</button>
+          <button type="button" class="seg-btn" data-site="HAN">🏭 HAN (Hai Duong)</button>
+        </div>
+        <div class="sync-status-box" id="syncStatusBox">—</div>
+      </div>
+
+      <!-- Card 2: Quick Overview Filters -->
+      <div class="sb-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCardFilter">2. ตัวกรองด่วนสถานะโปรเจกต์</span>
+          <button type="button" class="btn btn-xs" id="btnClearQuick" data-i18n="btnClear">↺ ล้าง</button>
+        </div>
+        <div class="alert-nav">
+          <button type="button" class="alert-btn active" data-qf="all">
+            <span data-i18n="qfAll">🌐 โปรเจกต์ทั้งหมด</span>
+            <span class="alert-count" id="cntAll">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-red" data-qf="overdue">
+            <span data-i18n="qfOverdue">⚠️ มี Task เกินกำหนด (Overdue)</span>
+            <span class="alert-count" id="cntOverdue">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-amber" data-qf="shortage">
+            <span data-i18n="qfShortage">🔴 มีวัสดุขาด (Shortage)</span>
+            <span class="alert-count" id="cntShortage">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-info" data-qf="wait_po">
+            <span data-i18n="qfWaitPo">📦 รอรับของ PO / PR / Job</span>
+            <span class="alert-count" id="cntWaitPo">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-green" data-qf="ready">
+            <span data-i18n="qfReady">✅ วัสดุพร้อมใช้ทั้งหมด</span>
+            <span class="alert-count" id="cntReady">0</span>
+          </button>
+          <button type="button" class="alert-btn" data-qf="running">
+            <span data-i18n="qfRunning">🚀 กำลังดำเนินการ (In Progress)</span>
+            <span class="alert-count" id="cntRunning">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 3: Quick Project Switcher -->
+      <div class="sb-card sb-proj-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCardProjects">3. เลือกโปรเจกต์ด่วน</span>
+          <span class="step-badge" id="sbProjCount">0</span>
+        </div>
+        <input type="search" id="sbProjSearch" class="inp-sm" data-i18n-ph="phSearchProj" placeholder="🔍 ค้นหาเลขที่ / ชื่อโปรเจกต์...">
+        <div class="sb-proj-list" id="sbProjList"></div>
+      </div>
+    </div>
+
+    <div class="sb-foot">
+      <button type="button" class="btn btn-primary" id="btnRefreshCloud" data-i18n="btnRefreshCloud">↻ รีเฟรชข้อมูลจาก Cloud</button>
+      <div class="sb-foot-row">
+        <button type="button" class="btn" id="btnExportCsv" data-i18n="btnExportCsv">📊 Export Items CSV</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== RIGHT MAIN WORKSPACE ==================== -->
+  <div class="main-area">
+    <!-- Top Toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <button type="button" class="btn btn-icon" id="btnToggleSidebar" title="Toggle Sidebar">☰</button>
+        <div class="view-tabs" id="viewTabs">
+          <button type="button" class="vtab active" data-view="overview">📋 <span data-i18n="tabOverview">ภาพรวมโปรเจกต์</span></button>
+          <button type="button" class="vtab" data-view="gantt">📅 <span data-i18n="tabGantt">Gantt Chart</span></button>
+          <button type="button" class="vtab" data-view="items">📦 <span data-i18n="tabItems">รายการสินค้า</span></button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <span class="site-pill" id="topSiteBadge">HCM</span>
+        <span class="proj-pill hidden" id="topProjBadge"></span>
+        <span class="perm-pill hidden" id="topPermBadge"></span>
+        <button type="button" class="btn btn-sm" id="btnRefreshTop" data-i18n="btnRefresh">↻ รีเฟรช</button>
+      </div>
+    </header>
+
+    <!-- Loading Banner -->
+    <div class="loading-bar hidden" id="loadingBar">
+      <span class="spinner"></span>
+      <span id="loadingText">Loading...</span>
+    </div>
+
+    <!-- ==================== VIEW 1: PROJECT OVERVIEW ==================== -->
+    <main class="view-pane" id="viewOverview">
+      <div class="kpi-strip" id="ovKpiStrip"></div>
+
+      <div class="panel-bar">
+        <input type="search" id="ovSearch" class="inp-ctrl" data-i18n-ph="phOvSearch" placeholder="🔍 ค้นหา Project No., ชื่อโปรเจกต์, ลูกค้า...">
+        <select id="ovStatusFilter" class="sel-ctrl">
+          <option value="" data-i18n="optAllStatus">สถานะ ERP ทั้งหมด</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+        <select id="ovMatFilter" class="sel-ctrl">
+          <option value="" data-i18n="optAllMat">สถานะวัสดุทั้งหมด</option>
+          <option value="shortage" data-i18n="optShortage">🔴 มีของขาด</option>
+          <option value="wait" data-i18n="optWait">📦 รอ PO / PR / Job</option>
+          <option value="ready" data-i18n="optReady">✅ พร้อมใช้ครบ</option>
+        </select>
+        <select id="ovSort" class="sel-ctrl">
+          <option value="due" data-i18n="sortDue">เรียงตาม Due Date</option>
+          <option value="no" data-i18n="sortNo">เรียงตาม Project No.</option>
+          <option value="shortage" data-i18n="sortShortage">เรียงตามจำนวนของขาด</option>
+          <option value="progress" data-i18n="sortProgress">เรียงตาม % ความคืบหน้า</option>
+        </select>
+        <span class="bar-count" id="ovCount"></span>
+      </div>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table class="ent-table" id="ovTable">
+            <thead>
+              <tr>
+                <th data-i18n="colProjNo">Project No.</th>
+                <th data-i18n="colProjDesc">รายละเอียด / ลูกค้า</th>
+                <th data-i18n="colStatus">สถานะ</th>
+                <th data-i18n="colDueDate">วันส่ง (Due Date)</th>
+                <th data-i18n="colProgress">ความคืบหน้า Task</th>
+                <th data-i18n="colMatReady">ความพร้อมวัสดุ</th>
+                <th style="text-align:right" data-i18n="colActions">เปิดดู</th>
+              </tr>
+            </thead>
+            <tbody id="ovTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 2: GANTT CHART ==================== -->
+    <main class="view-pane hidden" id="viewGantt">
+      <div class="gantt-toolbar">
+        <form id="gProjForm" class="g-proj-form">
+          <input type="text" id="gProjInput" list="gProjDatalist" class="inp-ctrl" autocomplete="off" spellcheck="false" data-i18n-ph="phGanttProj" placeholder="Project No. เช่น P9526-0011">
+          <datalist id="gProjDatalist"></datalist>
+          <button type="submit" class="btn btn-primary btn-sm" id="gBtnShow" data-i18n="btnShow">แสดง</button>
+        </form>
+
+        <div class="seg-mini" id="gScaleGroup">
+          <button type="button" data-s="day" data-i18n="scaleDay">วัน</button>
+          <button type="button" data-s="week" data-i18n="scaleWeek">สัปดาห์</button>
+          <button type="button" data-s="month" data-i18n="scaleMonth">เดือน</button>
+        </div>
+
+        <div class="seg-mini" id="gShowGroup">
+          <button type="button" data-m="both" class="on" data-i18n="showBoth">ทั้งหมด</button>
+          <button type="button" data-m="p" data-i18n="showPlan">แผน</button>
+          <button type="button" data-m="a" data-i18n="showActual">จริง</button>
+        </div>
+
+        <select id="gTaskStatusFilter" class="sel-ctrl sel-sm">
+          <option value="" data-i18n="stAll">ทุกสถานะ</option>
+          <option value="none" data-i18n="stNone">ยังไม่ระบุวัน</option>
+          <option value="plan" data-i18n="stPlan">วางแผนแล้ว</option>
+          <option value="run" data-i18n="stRun">กำลังทำ</option>
+          <option value="done" data-i18n="stDone">เสร็จแล้ว</option>
+          <option value="over" data-i18n="stOver">เกินกำหนด</option>
+        </select>
+
+        <input type="search" id="gTaskSearch" class="inp-ctrl inp-sm" data-i18n-ph="phFilterTask" placeholder="กรอง Task / Step...">
+
+        <button type="button" class="btn btn-sm" id="gBtnToggleDates" data-i18n="btnDates">คอลัมน์วันที่</button>
+        <button type="button" class="btn btn-sm" id="gBtnToday" data-i18n="btnToday">วันนี้</button>
+        <button type="button" class="btn btn-sm" id="gBtnHistory" data-i18n="btnProjHistory">🕘 ประวัติแก้ไข</button>
+        <span class="bar-count" id="gTaskCount"></span>
+      </div>
+
+      <div class="g-hero" id="gHero"></div>
+      <div id="gEmptyBox"></div>
+      <div class="g-wrap hidden" id="gWrap"></div>
+    </main>
+
+    <!-- ==================== VIEW 3: PROJECT ITEMS TRACKER ==================== -->
+    <main class="view-pane hidden" id="viewItems">
+      <div class="items-header-bar" id="itHeaderBar"></div>
+
+      <div class="panel-bar">
+        <select id="itTaskFilter" class="sel-ctrl">
+          <option value="" data-i18n="optAllTasks">ทุก Task</option>
+        </select>
+        <select id="itStatusFilter" class="sel-ctrl">
+          <option value="" data-i18n="optAllItemSt">สถานะทั้งหมด</option>
+          <option value="shortage" data-i18n="optItShortage">🔴 ขาด (ต้องสั่ง/ผลิตเพิ่ม)</option>
+          <option value="wait" data-i18n="optItWait">📦 รอรับจาก PO / PR / Job</option>
+          <option value="ready" data-i18n="optItReady">✅ พร้อมใช้ (Stock พอ)</option>
+          <option value="issued" data-i18n="optItIssued">✔️ เบิกครบแล้ว</option>
+          <option value="note" data-i18n="optItNote">💬 มีโน้ตติดตาม</option>
+        </select>
+        <input type="search" id="itSearch" class="inp-ctrl" data-i18n-ph="phItemSearch" placeholder="🔍 ค้นหา Item Code / Description / Note...">
+        <label class="chk-inline">
+          <input type="checkbox" id="itGroupByTask" checked>
+          <span data-i18n="lblGroupTask">จัดกลุ่มตาม Task</span>
+        </label>
+        <span class="bar-count" id="itCount"></span>
+      </div>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table class="ent-table items-table" id="itTable">
+            <thead>
+              <tr>
+                <th data-i18n="colTask">Task</th>
+                <th data-i18n="colItem">Item Code</th>
+                <th data-i18n="colDesc">Description</th>
+                <th data-i18n="colUm">U/M</th>
+                <th class="num" data-i18n="colQty">Qty</th>
+                <th class="num" data-i18n="colIssued">Issued</th>
+                <th class="num" data-i18n="colRemain">Remain</th>
+                <th class="num" data-i18n="colStock">Stock</th>
+                <th class="num" data-i18n="colPo">PO</th>
+                <th class="num" data-i18n="colPr">PR</th>
+                <th class="num" data-i18n="colJob">Job WIP</th>
+                <th data-i18n="colMatSt">สถานะ</th>
+                <th data-i18n="colNote">โน้ตติดตาม</th>
+              </tr>
+            </thead>
+            <tbody id="itTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== MODAL 1: TASK DATES & ITEMS ==================== -->
+<div class="modal-back" id="modalTask">
+  <div class="modal-card modal-lg">
+    <div class="modal-head">
+      <div>
+        <h3 id="mtTitle">Task Dates</h3>
+        <div class="modal-sub" id="mtSub"></div>
+      </div>
+      <button type="button" class="btn-close" id="mtClose">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="mt-items-wrap" id="mtItemsWrap"></div>
+
+      <div class="date-sec">
+        <div class="date-sec-head">
+          <span class="legend-bar p"></span>
+          <b data-i18n="lblPlanned">แผนงาน (Planned)</b>
+          <button type="button" class="btn-link" id="mtClrP" data-i18n="btnClear">ล้าง</button>
+        </div>
+        <div class="date-grid">
+          <div><label for="mtPs" data-i18n="lblStart">วันเริ่ม (Start)</label><input type="date" id="mtPs"></div>
+          <div><label for="mtPe" data-i18n="lblFinish">วันเสร็จ (Finish)</label><input type="date" id="mtPe"></div>
+        </div>
+        <div class="dur-hint" id="mtPd"></div>
+      </div>
+
+      <div class="date-sec">
+        <div class="date-sec-head">
+          <span class="legend-bar a"></span>
+          <b data-i18n="lblActual">ทำจริง (Actual)</b>
+          <button type="button" class="btn-link" id="mtClrA" data-i18n="btnClear">ล้าง</button>
+        </div>
+        <div class="date-grid">
+          <div><label for="mtAs" data-i18n="lblStart">วันเริ่ม (Start)</label><input type="date" id="mtAs"></div>
+          <div><label for="mtAe" data-i18n="lblFinish">วันเสร็จ (Finish)</label><input type="date" id="mtAe"></div>
+        </div>
+        <div class="dur-hint" id="mtAd"></div>
+      </div>
+
+      <div class="date-sec">
+        <div class="date-sec-head">
+          <b data-i18n="lblHistory">ประวัติการแก้ไข (Change Log)</b>
+          <button type="button" class="btn-link" id="mtHistBtn" data-i18n="btnShowHist">แสดง</button>
+        </div>
+        <div id="mtHistBox" class="hist-box hidden"></div>
+      </div>
+
+      <div class="modal-msg" id="mtMsg"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="mtSave" data-i18n="btnSave">บันทึก</button>
+      <button type="button" class="btn" id="mtCancel" data-i18n="btnCancel">ยกเลิก</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-danger-outline" id="mtClrAll" data-i18n="btnClearAll">ล้างวันที่ทั้งหมด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL 2: SUB-STEP EDITOR ==================== -->
+<div class="modal-back" id="modalStep">
+  <div class="modal-card modal-sm">
+    <div class="modal-head">
+      <div>
+        <h3 id="msTitle">Sub-Step</h3>
+        <div class="modal-sub" id="msSub"></div>
+      </div>
+      <button type="button" class="btn-close" id="msClose">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="fld">
+        <label for="msName" data-i18n="lblStepName">ชื่อขั้นตอนย่อย (Step Name)</label>
+        <input type="text" id="msName" maxlength="200" data-i18n-ph="phStepName" placeholder="เช่น ตัดเหล็ก, เชื่อมประกอบ, พ่นสี, ทดสอบ...">
+      </div>
+
+      <div class="date-sec">
+        <div class="date-sec-head">
+          <span class="legend-bar p"></span>
+          <b data-i18n="lblPlanned">แผนงาน (Planned)</b>
+          <button type="button" class="btn-link ms-clr" data-clr="p" data-i18n="btnClear">ล้าง</button>
+        </div>
+        <div class="date-grid">
+          <div><label for="msPs" data-i18n="lblStart">วันเริ่ม (Start)</label><input type="date" id="msPs"></div>
+          <div><label for="msPe" data-i18n="lblFinish">วันเสร็จ (Finish)</label><input type="date" id="msPe"></div>
+        </div>
+      </div>
+
+      <div class="date-sec">
+        <div class="date-sec-head">
+          <span class="legend-bar a"></span>
+          <b data-i18n="lblActual">ทำจริง (Actual)</b>
+          <button type="button" class="btn-link ms-clr" data-clr="a" data-i18n="btnClear">ล้าง</button>
+        </div>
+        <div class="date-grid">
+          <div><label for="msAs" data-i18n="lblStart">วันเริ่ม (Start)</label><input type="date" id="msAs"></div>
+          <div><label for="msAe" data-i18n="lblFinish">วันเสร็จ (Finish)</label><input type="date" id="msAe"></div>
+        </div>
+      </div>
+
+      <div class="modal-msg" id="msMsg"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="msSave" data-i18n="btnSave">บันทึก</button>
+      <button type="button" class="btn" id="msCancel" data-i18n="btnCancel">ยกเลิก</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-danger-outline hidden" id="msDel" data-i18n="btnDeleteStep">ลบขั้นตอนย่อย</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL 3: PROJECT HISTORY ==================== -->
+<div class="modal-back" id="modalProjHist">
+  <div class="modal-card modal-lg">
+    <div class="modal-head">
+      <div>
+        <h3 id="mphTitle" data-i18n="btnProjHistory">ประวัติแก้ไข</h3>
+        <div class="modal-sub" id="mphSub"></div>
+      </div>
+      <button type="button" class="btn-close" id="mphClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="mphBody" class="hist-box"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="mphCancel" data-i18n="btnClose">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL 4: ITEM TRACKING NOTE ==================== -->
+<div class="modal-back" id="modalNote">
+  <div class="modal-card modal-sm">
+    <div class="modal-head">
+      <div>
+        <h3 id="mnTitle" data-i18n="lblItemNote">โน้ตติดตามรายการสินค้า</h3>
+        <div class="modal-sub" id="mnSub"></div>
+      </div>
+      <button type="button" class="btn-close" id="mnClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fld">
+        <label for="mnText" data-i18n="lblNoteContent">ข้อความติดตาม (ซิงก์ร่วมกับ Master Plan)</label>
+        <textarea id="mnText" rows="4" maxlength="3000" data-i18n-ph="phNoteText" placeholder="ระบุสถานะการตามของ, กำหนดเข้า, หรือหมายเหตุ..."></textarea>
+      </div>
+      <div class="modal-msg" id="mnMsg"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="mnSave" data-i18n="btnSave">บันทึก</button>
+      <button type="button" class="btn" id="mnCancel" data-i18n="btnCancel">ยกเลิก</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-danger-outline" id="mnClear" data-i18n="btnClear">ล้างโน้ต</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL 5: PO / PR / JOB DETAILS & COMMENT ==================== -->
+<div class="modal-back" id="modalDoc">
+  <div class="modal-card modal-md">
+    <div class="modal-head">
+      <div>
+        <h3 id="mdTitle">PO / PR / Job Details</h3>
+        <div class="modal-sub" id="mdSub"></div>
+      </div>
+      <button type="button" class="btn-close" id="mdClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="mdBody"></div>
+      <div class="modal-msg" id="mdMsg"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="mdCancel" data-i18n="btnClose">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
