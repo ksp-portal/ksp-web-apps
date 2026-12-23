@@ -1,7 +1,7 @@
 /* KSP Order Request Studio - Complete 4-Language Dictionary (TH / EN / VI / ZH) */
 window.KSP_OR_I18N = {
   th: {
-    appTitle: 'KSP Order Request Studio',
+    appTitle: 'KSP Order Request',
     appSub: 'ระบบแจ้งความต้องการงาน / ออกแบบ / ประเมินราคา',
     btnPortal: 'Portal', btnLogout: 'Logout',
     sbCard1: '1. แบบฟอร์มบริษัท & หมวดงาน',
@@ -229,7 +229,7 @@ window.KSP_OR_I18N = {
   },
 
   en: {
-    appTitle: 'KSP Order Request Studio',
+    appTitle: 'KSP Order Request',
     appSub: 'Design, Estimation & Customer Order Request System',
     btnPortal: 'Portal', btnLogout: 'Logout',
     sbCard1: '1. Company Form & Category',
@@ -447,7 +447,7 @@ window.KSP_OR_I18N = {
   },
 
   vi: {
-    appTitle: 'KSP Order Request Studio',
+    appTitle: 'KSP Order Request',
     appSub: 'Hệ thống yêu cầu thiết kế, báo giá & đơn hàng',
     btnPortal: 'Portal', btnLogout: 'Đăng xuất',
     sbCard1: '1. Mẫu công ty & Phân loại',
@@ -665,7 +665,7 @@ window.KSP_OR_I18N = {
   },
 
   zh: {
-    appTitle: 'KSP Order Request Studio',
+    appTitle: 'KSP Order Request',
     appSub: '设计支持、报价评估与客户订单需求系统',
     btnPortal: '门户', btnLogout: '退出',
     sbCard1: '1. 公司表单与业务类别',
