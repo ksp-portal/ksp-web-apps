@@ -277,9 +277,12 @@ table.data-table tr:last-child td { border-bottom: none; }
   display: none; align-items: center; justify-content: center; padding: 10px;
 }
 .modal-box {
-  width: min(1560px, 97vw); max-height: 95vh; overflow-y: auto;
+  width: min(1840px, 96%); max-width: 96%; max-height: 95vh; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-  padding: 18px 22px; box-shadow: 0 24px 60px rgba(0,0,0,.65);
+  padding: 16px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.65);
+}
+@media (min-width: 769px) {
+  .modal-box { max-height: 130vh; }
 }
 .modal-head {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -308,14 +311,20 @@ table.data-table tr:last-child td { border-bottom: none; }
 .kv-val { font-size: 13px; color: #f8fafc; word-break: break-word; }
 
 /* ===== Purchasing Price Verification Table ===== */
-table.purch-items-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 1360px; }
+table.purch-items-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 0; }
 table.purch-items-table th {
   background: #0f172a; color: var(--accent); font-weight: 700; text-align: left;
-  padding: 8px 7px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  padding: 7px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 11.5px;
 }
 table.purch-items-table td {
-  padding: 6px 6px; border-bottom: 1px solid rgba(45,59,78,.6); vertical-align: middle;
+  padding: 5px 5px; border-bottom: 1px solid rgba(45,59,78,.6); vertical-align: middle;
 }
+.purch-doc-rm {
+  border: none; background: transparent; color: #f87171; cursor: pointer;
+  font-size: 11px; padding: 0 3px; font-weight: 700;
+}
+.purch-doc-row { display: flex; align-items: center; gap: 3px; max-width: 130px; }
+.purch-doc-row .spec-file-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 table.purch-items-table tr.item-confirmed td { background: rgba(34,197,94,.08); }
 table.purch-items-table tr.item-new-row td { background: rgba(245,158,11,.07); }
 table.purch-items-table tr.item-new-row.item-confirmed td { background: rgba(34,197,94,.08); }

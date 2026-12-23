@@ -780,7 +780,8 @@
       purch_note: it.purch_note || '',
       purch_confirmed: !!it.purch_confirmed,
       site: it.site || '',
-      spec_files: Array.isArray(it.spec_files) ? it.spec_files : []
+      spec_files: Array.isArray(it.spec_files) ? it.spec_files : [],
+      purch_files: Array.isArray(it.purch_files) ? it.purch_files : []
     }));
 
     $('modalBody').innerHTML = `

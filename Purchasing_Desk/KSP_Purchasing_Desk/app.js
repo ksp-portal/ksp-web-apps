@@ -542,7 +542,8 @@
       purch_confirmed: !!it.purch_confirmed,
       purch_by: it.purch_by || '',
       purch_updated_at: it.purch_updated_at || '',
-      spec_files: Array.isArray(it.spec_files) ? it.spec_files : []
+      spec_files: Array.isArray(it.spec_files) ? it.spec_files : [],
+      purch_files: Array.isArray(it.purch_files) ? it.purch_files : []
     }));
 
     const stats = getPurchStats(rec);
@@ -639,18 +640,19 @@
             <table class="purch-items-table xl-table" id="purchItemsTable">
               <thead>
                 <tr>
-                  <th style="width:34px; text-align:center">#</th>
-                  <th style="width:155px">${esc(t('thItem'))}</th>
-                  <th style="min-width:230px">${esc(t('thDesc'))}</th>
-                  <th style="width:58px; text-align:right">${esc(t('thQty'))}</th>
-                  <th style="width:58px">${esc(t('thUm'))}</th>
-                  <th style="width:92px; text-align:right">${esc(t('thUnitCost'))}</th>
-                  <th style="width:92px; text-align:right">${esc(t('thCurrCost'))}</th>
-                  <th style="width:96px; text-align:right">${esc(t('thEngManual'))}</th>
-                  <th style="width:155px">${esc(t('thSpecDoc'))}</th>
-                  <th style="width:130px">${esc(t('thPurchPrice'))}</th>
-                  <th style="min-width:190px">${esc(t('thPurchNote'))}</th>
-                  <th style="width:138px; text-align:center">${esc(t('thPurchConfirm'))}</th>
+                  <th style="width:30px; text-align:center">#</th>
+                  <th style="width:112px">${esc(t('thItem'))}</th>
+                  <th style="min-width:165px">${esc(t('thDesc'))}</th>
+                  <th style="width:48px; text-align:right">${esc(t('thQty'))}</th>
+                  <th style="width:48px">${esc(t('thUm'))}</th>
+                  <th style="width:86px; text-align:right">${esc(t('thUnitCost'))}</th>
+                  <th style="width:86px; text-align:right">${esc(t('thCurrCost'))}</th>
+                  <th style="width:82px; text-align:right">${esc(t('thEngManual'))}</th>
+                  <th style="width:112px">${esc(t('thSpecDoc'))}</th>
+                  <th style="width:104px">${esc(t('thPurchPrice'))}</th>
+                  <th style="min-width:130px">${esc(t('thPurchNote'))}</th>
+                  <th style="width:116px">${esc(t('thPurchDoc'))}</th>
+                  <th style="width:116px; text-align:center">${esc(t('thPurchConfirm'))}</th>
                 </tr>
               </thead>
               <tbody id="purchItemsTbody"></tbody>
@@ -798,7 +800,7 @@
       const tTitle = String((state.modalItems[activeTaskIdx] && state.modalItems[activeTaskIdx].desc) || '').trim() || ('Task ' + taskSeq);
       htmlParts.push(`
         <tr class="xl-subtotal-row">
-          <td colspan="9" style="text-align:right">
+          <td colspan="10" style="text-align:right">
             ${esc(t('taskSubtotalLbl'))} ${esc(tTitle)}
             <span style="font-weight:500; opacity:.8">(${activeTaskCount} ${esc(t('taskItemsUnit'))})</span>
           </td>
@@ -818,7 +820,7 @@
         activeTaskSum = 0;
         htmlParts.push(`
           <tr class="xl-task-row" data-task-row="${idx}">
-            <td colspan="12">
+            <td colspan="13">
               <div class="xl-task-wrap">
                 <span class="xl-task-badge">📁 Task ${taskSeq}</span>
                 <span class="xl-task-title-ro">${esc(it.desc || ('Task ' + taskSeq))}</span>
@@ -874,6 +876,22 @@
             <input type="text" class="xl-inp purch-note-input"
               data-pi-idx="${idx}" data-pi-field="purch_note"
               value="${esc(it.purch_note)}" placeholder="${esc(t('phPurchNote'))}">
+          </td>
+          <td class="xl-pad">
+            <div class="spec-cell">
+              ${(Array.isArray(it.purch_files) ? it.purch_files : []).map((pf, pIdx) => `
+                <div class="purch-doc-row">
+                  ${pf.url
+                    ? `<a class="spec-file-link" href="${esc(pf.url)}" target="_blank" title="${esc(pf.name)}">📄 ${esc(pf.name)}</a>`
+                    : `<span class="spec-file-link" title="${esc(pf.name)}">📄 ${esc(pf.name)}</span>`}
+                  <button type="button" class="purch-doc-rm" data-pdoc-rm-row="${idx}" data-pdoc-rm-idx="${pIdx}" title="Remove">✕</button>
+                </div>
+              `).join('')}
+              <label class="btn btn-xs" style="cursor:pointer; width:fit-content;">
+                ${esc((Array.isArray(it.purch_files) && it.purch_files.length) ? t('btnAddMorePurchDoc') : t('btnAttachPurchDoc'))}
+                <input type="file" multiple data-pdoc-upload="${idx}" class="hidden">
+              </label>
+            </div>
           </td>
           <td class="xl-pad" style="text-align:center">
             <label class="purch-toggle ${it.purch_confirmed ? 'checked' : ''}">
@@ -931,8 +949,76 @@
       });
     });
 
+    tb.querySelectorAll('input[data-pdoc-upload]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        handlePurchRowDocUpload(Number(e.target.dataset.pdocUpload), e.target.files);
+        e.target.value = '';
+      });
+    });
+
+    tb.querySelectorAll('button[data-pdoc-rm-row]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rIdx = Number(btn.dataset.pdocRmRow);
+        const pIdx = Number(btn.dataset.pdocRmIdx);
+        if (state.modalItems[rIdx] && Array.isArray(state.modalItems[rIdx].purch_files)) {
+          state.modalItems[rIdx].purch_files.splice(pIdx, 1);
+          renderPurchItemsTable();
+        }
+      });
+    });
+
     if (state.xlGrid) state.xlGrid.paintSelection();
     updatePurchItemsSummary();
+  }
+
+  async function handlePurchRowDocUpload(rowIdx, fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const it = state.modalItems[rowIdx];
+    const rec = state.rows.find((r) => r.request_no === state.selectedReqNo);
+    if (!it || !rec) return;
+    if (!Array.isArray(it.purch_files)) it.purch_files = [];
+
+    showToast('⏳ ' + files.length + ' file(s)...', 'ok');
+    try {
+      if (state.authMode === 'auth' && state.session && window.KSPAuth && KSPAuth.apiUrl()) {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const itemLabel = String(it.item || 'ITEM').trim().replace(/[^A-Za-z0-9._-]/g, '_');
+          const uploadName = `[PURCH_${itemLabel}]_${f.name}`;
+          if (f.size <= DIRECT_UPLOAD_LIMIT) {
+            const b64 = await readFileAsBase64(f);
+            const res = await KSPAuth.call('uploadRequestAttachment', {
+              token: state.session.token,
+              app: APP_ID,
+              request_no: rec.request_no,
+              drive_folder_id: rec.drive_folder_id || '',
+              group: 'PURCH_ITEM_DOC',
+              filename: uploadName,
+              mime_type: f.type || 'application/octet-stream',
+              data_base64: b64
+            });
+            if (!res.ok) throw new Error(res.error || 'UPLOAD_FAIL');
+            if (res.drive_folder_id) rec.drive_folder_id = res.drive_folder_id;
+            if (res.drive_folder_url) rec.drive_folder_url = res.drive_folder_url;
+            const uploaded = res.file || { id: '', name: f.name, url: '', size: f.size };
+            it.purch_files.push({ id: uploaded.id || '', name: f.name, url: uploaded.url || '', size: f.size });
+          } else {
+            const dummyEl = { textContent: '' };
+            const df = await uploadLargeQuoteFile(f, rec, i, files.length, dummyEl);
+            it.purch_files.push({ id: (df && df.id) || '', name: f.name, url: (df && df.id) ? ('https://drive.google.com/file/d/' + df.id + '/view') : '', size: f.size });
+          }
+        }
+      } else {
+        files.forEach((f) => {
+          it.purch_files.push({ id: '', name: f.name, url: '', size: f.size });
+        });
+      }
+      renderPurchItemsTable();
+      showToast(t('msgPurchDocUploaded'), 'ok');
+    } catch (err) {
+      showToast(t('msgUploadErr') + err.message, 'err');
+    }
   }
 
   function updatePurchItemsSummary() {
@@ -1025,14 +1111,17 @@
       const nextPrice = it.purch_price != null ? String(it.purch_price).trim() : '';
       const nextNote = it.purch_note != null ? String(it.purch_note).trim() : '';
       const nextConf = !!it.purch_confirmed;
+      const nextPurchFiles = Array.isArray(it.purch_files) ? it.purch_files : [];
       const changed = (nextPrice !== String(orig.purch_price || '')) ||
                       (nextNote !== String(orig.purch_note || '')) ||
-                      (nextConf !== !!orig.purch_confirmed);
+                      (nextConf !== !!orig.purch_confirmed) ||
+                      (JSON.stringify(nextPurchFiles) !== JSON.stringify(orig.purch_files || []));
 
       return Object.assign({}, orig, {
         purch_price: nextPrice,
         purch_note: nextNote,
         purch_confirmed: nextConf,
+        purch_files: nextPurchFiles,
         purch_by: (changed || (nextConf && !orig.purch_by)) ? who : (it.purch_by || orig.purch_by || ''),
         purch_updated_at: (changed || (nextConf && !orig.purch_updated_at)) ? now : (it.purch_updated_at || orig.purch_updated_at || '')
       });
