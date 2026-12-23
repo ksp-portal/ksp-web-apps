@@ -881,10 +881,9 @@
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <div class="eng-items-title">${esc(t('engItemsTitle'))}</div>
               ${editable ? `
-                <select id="erpPullSite" class="btn btn-xs" style="padding:3px 8px; font-weight:700;" title="เลือกฐานข้อมูล ERP (BD / HD)">
-                  <option value="ALL" ${state.erpSite === 'ALL' ? 'selected' : ''}>ERP: ALL (BD+HD)</option>
-                  <option value="BD" ${state.erpSite === 'BD' ? 'selected' : ''}>ERP: BD (Binh Duong)</option>
-                  <option value="HD" ${state.erpSite === 'HD' ? 'selected' : ''}>ERP: HD (Hai Duong)</option>
+                <select id="erpPullSite" class="btn btn-xs" style="padding:3px 8px; font-weight:700;" title="เลือกฐานข้อมูลหลัก ERP (หากไม่พบจะอ้างอิงอีกฐานอัตโนมัติ)">
+                  <option value="BD" ${state.erpSite !== 'HD' ? 'selected' : ''}>ERP: BD → HD</option>
+                  <option value="HD" ${state.erpSite === 'HD' ? 'selected' : ''}>ERP: HD → BD</option>
                 </select>
                 <button type="button" class="btn btn-xs" id="btnPullErpCosts" title="${esc(t('btnPullErpCosts'))}">${esc(t('btnPullErpCosts'))}</button>
               ` : ''}
@@ -1499,7 +1498,10 @@
 
   async function pullErpCostsForRows(editable, onlyMissing) {
     if (!editable) return;
-    const site = ($('erpPullSite') && $('erpPullSite').value) || state.erpSite || 'ALL';
+    const rawSite = ($('erpPullSite') && $('erpPullSite').value) || state.erpSite || 'BD';
+    const userBr = String((state.user && state.user.branch) || '').trim().toUpperCase();
+    const primarySite = (rawSite === 'HD' || (rawSite === 'ALL' && (userBr === 'HAN' || userBr === 'HD'))) ? 'HD' : 'BD';
+    const fallbackSite = primarySite === 'BD' ? 'HD' : 'BD';
     const targets = [];
     state.modalEngItems.forEach((it, idx) => {
       if (!it || it.row_type === 'task') return;
@@ -1529,14 +1531,18 @@
       for (let i = 0; i < uniqueCodes.length; i += BATCH) {
         const slice = uniqueCodes.slice(i, i + BATCH);
         await Promise.all(slice.map(async (codeUp) => {
-          const cacheKey = site + '|' + codeUp;
+          const cacheKey = primarySite + '|' + codeUp;
           if (erpExactCache[cacheKey] !== undefined) {
             if (erpExactCache[cacheKey]) matchedMap[codeUp] = erpExactCache[cacheKey];
             return;
           }
           try {
-            const list = await fetchLocalErpItems(codeUp, site, 8);
-            const exact = (list || []).find((r) => String(r.item || '').trim().toUpperCase() === codeUp) || null;
+            // Search ALL sites so we always prefer primarySite first, and only fall back to fallbackSite if missing in primarySite
+            const list = await fetchLocalErpItems(codeUp, 'ALL', 12);
+            const exacts = (list || []).filter((r) => String(r.item || '').trim().toUpperCase() === codeUp);
+            const primMatch = exacts.find((r) => String(r.site || '').trim().toUpperCase() === primarySite);
+            const fallMatch = exacts.find((r) => String(r.site || '').trim().toUpperCase() === fallbackSite) || exacts[0] || null;
+            const exact = primMatch || fallMatch;
             erpExactCache[cacheKey] = exact;
             if (exact) matchedMap[codeUp] = exact;
           } catch (e) {}
@@ -1544,6 +1550,8 @@
       }
 
       let updated = 0;
+      let primCnt = 0;
+      let fallCnt = 0;
       targets.forEach((tRow) => {
         const m = matchedMap[tRow.code.toUpperCase()];
         if (!m) return;
@@ -1556,13 +1564,16 @@
         if (m.site) it.site = m.site;
         if (!String(it.desc || '').trim() && m.desc) it.desc = m.desc;
         updated++;
+        if (String(m.site || '').trim().toUpperCase() === primarySite) primCnt++;
+        else fallCnt++;
       });
 
       if (updated > 0) {
         renderEngItemsTable(editable);
-        showToast(t('msgErpPulled', { ok: updated, total: targets.length }), 'ok');
+        const siteBreakdown = fallCnt > 0 ? ` (${primarySite}: ${primCnt} · ${fallbackSite}: ${fallCnt})` : ` (${primarySite})`;
+        showToast(t('msgErpPulled', { ok: updated, total: targets.length }) + siteBreakdown, 'ok');
       } else if (!onlyMissing) {
-        showToast(t('msgErpNoMatch', { site: site }), 'err');
+        showToast(t('msgErpNoMatch', { site: primarySite }), 'err');
       }
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = origTxt || t('btnPullErpCosts'); }
