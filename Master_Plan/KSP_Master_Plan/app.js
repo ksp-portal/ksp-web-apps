@@ -21,7 +21,7 @@
   var session = null;
   var userRole = 'admin';
   var curLang = localStorage.getItem('ksp_lang') || 'th';
-  var curCompany = localStorage.getItem('ksp_company_form') || 'th';
+  var curCompany = 'vn';
   var curSite = localStorage.getItem('ksp_mp_site') || 'HCM'; // HCM | HAN
   var mode = 'project'; // project | co | ci
   var SITE_NAMES = { HCM: 'HCM (Binh Duong)', HAN: 'HAN (Hai Duong)' };
@@ -147,13 +147,9 @@
     }
   }
 
-  function applyCompany(cid) {
+  function applyCompany() {
     var profiles = window.KSP_COMPANY_PROFILES || {};
-    curCompany = profiles[cid] ? cid : 'th';
-    localStorage.setItem('ksp_company_form', curCompany);
-    document.querySelectorAll('[data-company]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.company === curCompany);
-    });
+    curCompany = profiles.vn ? 'vn' : 'th';
     var p = profiles[curCompany];
     if (p && p.logo) {
       $('uiLogo').src = p.logo;
@@ -387,18 +383,108 @@
     }).join('');
   }
 
+  var duOpenY = {}, duOpenM = {};
+  var MONTH_NAMES = {
+    th: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    vi: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'],
+    zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+  };
+  function monthLabel(ym) {
+    var parts = ym.split('-');
+    var mIdx = parseInt(parts[1], 10) - 1;
+    var arr = MONTH_NAMES[curLang] || MONTH_NAMES.th;
+    return (arr[mIdx] || parts[1]) + ' ' + parts[0];
+  }
+
+  function getAllDueCounts() {
+    var cnt = {};
+    if (!D) return cnt;
+    D.projects.forEach(function (p) { var k = dueOf(p); cnt[k] = (cnt[k] || 0) + 1; });
+    return cnt;
+  }
+
   function drawDueList() {
     if (!D) return;
     var q = $('dqSearch').value.trim().toLowerCase();
-    var cnt = {};
-    D.projects.forEach(function (p) { var k = dueOf(p); cnt[k] = (cnt[k] || 0) + 1; });
+    var cnt = getAllDueCounts();
     selDue = new Set(Array.from(selDue).filter(function (k) { return k in cnt; }));
     var keys = Object.keys(cnt).sort(function (a, b) {
       return a === BLANK ? 1 : (b === BLANK ? -1 : a.localeCompare(b, undefined, { numeric: true }));
     });
-    $('duList').innerHTML = keys.filter(function (k) { return !q || k.toLowerCase().indexOf(q) >= 0; }).map(function (k) {
-      return '<label><input type="checkbox" data-du="' + esc(k) + '"' + (selDue.has(k) ? ' checked' : '') + '> ' + esc(k) + ' <span style="color:var(--muted)">(' + cnt[k] + ')</span></label>';
-    }).join('');
+
+    // Build Year -> Month -> Day tree for ISO dates (YYYY-MM-DD)
+    var years = {}, otherKeys = [];
+    keys.forEach(function (k) {
+      var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+      if (!match) {
+        if (!q || k.toLowerCase().indexOf(q) >= 0) otherKeys.push(k);
+        return;
+      }
+      var y = match[1], ym = match[1] + '-' + match[2];
+      var mLbl = monthLabel(ym).toLowerCase();
+      if (q && k.toLowerCase().indexOf(q) < 0 && mLbl.indexOf(q) < 0 && y.indexOf(q) < 0) return;
+      var yObj = years[y] || (years[y] = { months: {}, dates: [], total: 0 });
+      var mObj = yObj.months[ym] || (yObj.months[ym] = { dates: [], total: 0 });
+      yObj.dates.push(k); yObj.total += cnt[k];
+      mObj.dates.push(k); mObj.total += cnt[k];
+    });
+
+    var html = [];
+    Object.keys(years).sort().forEach(function (y) {
+      var yObj = years[y];
+      var ySelCnt = yObj.dates.filter(function (d) { return selDue.has(d); }).length;
+      var yAll = ySelCnt === yObj.dates.length;
+      var yPart = ySelCnt > 0 && !yAll;
+      // Auto-expand year by default so months are 1 click away!
+      var yExp = (duOpenY[y] !== false) || !!q;
+      html.push(
+        '<div class="du-node du-year">' +
+          '<button type="button" class="du-exp" data-du-exp-y="' + esc(y) + '">' + (yExp ? '▾' : '▸') + '</button>' +
+          '<label><input type="checkbox" data-du-y="' + esc(y) + '"' + (yAll ? ' checked' : '') + (yPart ? ' data-indet="1"' : '') + '> 📅 ' + esc(y) + '</label>' +
+          '<span class="du-cnt">(' + yObj.total + ')</span>' +
+        '</div>'
+      );
+      if (yExp) {
+        Object.keys(yObj.months).sort().forEach(function (ym) {
+          var mObj = yObj.months[ym];
+          var mSelCnt = mObj.dates.filter(function (d) { return selDue.has(d); }).length;
+          var mAll = mSelCnt === mObj.dates.length;
+          var mPart = mSelCnt > 0 && !mAll;
+          var mExp = !!duOpenM[ym] || !!q;
+          html.push(
+            '<div class="du-node du-month">' +
+              '<button type="button" class="du-exp" data-du-exp-m="' + esc(ym) + '">' + (mExp ? '▾' : '▸') + '</button>' +
+              '<label><input type="checkbox" data-du-m="' + esc(ym) + '"' + (mAll ? ' checked' : '') + (mPart ? ' data-indet="1"' : '') + '> ' + esc(monthLabel(ym)) + '</label>' +
+              '<span class="du-cnt">(' + mObj.total + ')</span>' +
+            '</div>'
+          );
+          if (mExp) {
+            mObj.dates.forEach(function (d) {
+              html.push(
+                '<div class="du-node du-day">' +
+                  '<label><input type="checkbox" data-du="' + esc(d) + '"' + (selDue.has(d) ? ' checked' : '') + '> ' + esc(d) + '</label>' +
+                  '<span class="du-cnt">(' + cnt[d] + ')</span>' +
+                '</div>'
+              );
+            });
+          }
+        });
+      }
+    });
+
+    otherKeys.forEach(function (k) {
+      html.push(
+        '<div class="du-node">' +
+          '<span style="width:16px;display:inline-block"></span>' +
+          '<label><input type="checkbox" data-du="' + esc(k) + '"' + (selDue.has(k) ? ' checked' : '') + '> ' + esc(k) + '</label>' +
+          '<span class="du-cnt">(' + cnt[k] + ')</span>' +
+        '</div>'
+      );
+    });
+
+    $('duList').innerHTML = html.join('') || '<div style="color:var(--muted);padding:6px">No matching dates</div>';
+    $('duList').querySelectorAll('input[data-indet="1"]').forEach(function (cb) { cb.indeterminate = true; });
   }
 
   function updateFilterLabels() {
@@ -841,15 +927,230 @@
           '</td><td class="r">' + fmt(x[1]) + '</td><td class="r">' + fmt(x[2]) + '</td><td class="r"><b>' + fmt(x[3]) + '</b></td>' + dcInput(it, 'job', x[0], idx) + '</tr>';
       });
       h += '<tr class="tot"><td colspan="5">Total Job WIP</td><td class="r">' + fmt(it.w) + '</td><td></td></tr></tbody></table>';
+      h += '<div class="wl-pop-sec" id="wlPopWrap"><div class="wl-empty">⏳ กำลังโหลดข้อมูลบันทึกเวลาไลน์ผลิต (Worklog)...</div></div>';
     }
     var tip = $('tipBox');
     tip.innerHTML = h;
     tip.style.display = 'block';
+    positionTip(cell, tip);
+    if (kind === 'job') {
+      renderJobWorklogInTip(it, cell, tip);
+    }
+  }
+
+  function positionTip(cell, tip) {
+    if (!cell || !tip || tip.style.display === 'none') return;
     var rc = cell.getBoundingClientRect();
     var top = rc.bottom + 2;
     if (top + tip.offsetHeight > window.innerHeight - 10) top = Math.max(10, rc.top - tip.offsetHeight - 2);
     tip.style.top = top + 'px';
     tip.style.left = Math.max(10, Math.min(rc.left, window.innerWidth - tip.offsetWidth - 10)) + 'px';
+  }
+
+  /* ---------------- Production Worklog Integration (Read-Only) inside Job WIP Popup ---------------- */
+  var wlCache = {};
+
+  function wlExtractCoreNum(jobStr) {
+    var s = String(jobStr || '').trim();
+    if (!s) return null;
+    // Match trailing number after '-' or '/' (e.g. 9026-01556 -> 1556) or standalone digits (1556 -> 1556)
+    var m = s.match(/(?:[-/])0*(\d{3,6})$/) || s.match(/^0*(\d{3,6})(?:\b|$)/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function wlBuildIndex(payload) {
+    var employees = (payload && payload.employees) || {};
+    var rawRows = (payload && payload.rows) || [];
+    var byExact = {};
+    var byCore = {};
+    var coreNums = [];
+    var seenCore = {};
+
+    for (var i = 0; i < rawRows.length; i++) {
+      var r = rawRows[i];
+      if (!r) continue;
+      var job = String(r[1] || '').trim();
+      if (!job || job.toLowerCase() === 'mẫu') continue;
+      var rec = {
+        date: String(r[0] || '').trim(),
+        job: job,
+        start: String(r[2] || '').trim(),
+        end: String(r[3] || '').trim(),
+        shift: String(r[4] || '').trim(),
+        hc: Number(r[5] || 0) || 0,
+        tc: Number(r[6] || 0) || 0,
+        total: Number(r[7] || 0) || 0,
+        machine: String(r[8] || '').trim(),
+        part: String(r[10] || '').trim(),
+        task: String(r[11] || '').trim(),
+        worker: String(r[12] || '').trim(),
+        workerFull: employees[String(r[12] || '').trim()] || String(r[12] || '').trim(),
+        qty: Number(r[13] || 0) || 0
+      };
+      var ek = job.toLowerCase();
+      if (!byExact[ek]) byExact[ek] = [];
+      byExact[ek].push(rec);
+
+      var cn = wlExtractCoreNum(job);
+      if (cn !== null) {
+        if (!byCore[cn]) byCore[cn] = [];
+        byCore[cn].push(rec);
+        if (!seenCore[cn]) { seenCore[cn] = true; coreNums.push(cn); }
+      }
+    }
+    coreNums.sort(function (a, b) { return a - b; });
+    return {
+      source: (payload && payload.source) || 'sample',
+      sourceLabel: (payload && payload.sheetName) || (payload && payload.sourceName) || '',
+      byExact: byExact,
+      byCore: byCore,
+      coreNums: coreNums
+    };
+  }
+
+  async function loadWorklogIndex(site) {
+    if (wlCache[site]) return wlCache[site];
+    // Try Live Google Sheets via Code.gs when authenticated
+    if (authMode === 'auth' && session && window.KSPAuth && KSPAuth.apiUrl()) {
+      try {
+        var res = await KSPAuth.call('wlGetData', { token: session.token, site: site });
+        if (res && res.ok && res.source === 'live' && Array.isArray(res.rows)) {
+          wlCache[site] = wlBuildIndex(res);
+          return wlCache[site];
+        }
+      } catch (e) {}
+    }
+    // Fallback to HCM sample dataset when offline/local or before live sheet is deployed
+    if (site === 'HCM' && window.KSP_WORKLOG_SAMPLE_HCM) {
+      wlCache[site] = wlBuildIndex(window.KSP_WORKLOG_SAMPLE_HCM);
+      return wlCache[site];
+    }
+    wlCache[site] = wlBuildIndex({ source: 'empty', rows: [] });
+    return wlCache[site];
+  }
+
+  function wlSortChrono(rows) {
+    return rows.slice().sort(function (a, b) {
+      var da = a.date || '9999-99-99', db = b.date || '9999-99-99';
+      if (da !== db) return da < db ? -1 : 1;
+      var sa = a.start || '99:99', sb = b.start || '99:99';
+      return sa < sb ? -1 : (sa > sb ? 1 : 0);
+    });
+  }
+
+  async function renderJobWorklogInTip(it, cell, tip) {
+    var wrap = $('wlPopWrap');
+    if (!wrap) return;
+    var idx = await loadWorklogIndex(curSite);
+    // Abort if popover was closed or switched to another cell
+    if (tipCell !== cell || !$('wlPopWrap')) return;
+    wrap = $('wlPopWrap');
+
+    if (idx.source === 'empty') {
+      wrap.innerHTML = '<div class="wl-empty">🏭 สาขา ' + esc(curSite) + ' ยังไม่ได้เชื่อมต่อข้อมูลบันทึกเวลาไลน์ผลิต (Worklog)</div>';
+      positionTip(cell, tip);
+      return;
+    }
+
+    var mpJobs = (it.jbl || []).map(function (x) { return String(x[0] || '').trim(); }).filter(Boolean);
+    var directGroups = [];   // ONLY exact match or same core job number (ignoring prefix like 9026- and leading zeros)
+
+    mpJobs.forEach(function (jNo) {
+      var ek = jNo.toLowerCase();
+      var cn = wlExtractCoreNum(jNo);
+      var rows = [];
+      var matchType = '';
+      var matchedLabel = '';
+      if (idx.byExact[ek] && idx.byExact[ek].length) {
+        rows = idx.byExact[ek];
+        matchType = 'exact';
+        matchedLabel = jNo;
+      } else if (cn !== null && idx.byCore[cn] && idx.byCore[cn].length) {
+        rows = idx.byCore[cn];
+        matchType = 'suffix';
+        matchedLabel = String(cn);
+      }
+      if (rows.length) {
+        directGroups.push({ mpJob: jNo, wlJob: matchedLabel, matchType: matchType, rows: wlSortChrono(rows) });
+      }
+    });
+
+    var srcBadge = idx.source === 'live'
+      ? '<span class="wl-src-tag live">🟢 Live Google Sheets</span>'
+      : '<span class="wl-src-tag">🟡 HCM Sample</span>';
+
+    function renderRowsTable(rows) {
+      var totH = 0, totQ = 0, wSet = {};
+      rows.forEach(function (r) { totH += r.total; totQ += r.qty; if (r.worker) wSet[r.worker] = 1; });
+      var wCnt = Object.keys(wSet).length;
+      return '<div style="font-size:11.5px;color:var(--muted);margin-bottom:5px">' +
+        'รวม <b>' + rows.length + '</b> รายการ · <b>' + totH.toFixed(2) + ' ชม.</b> · <b>' + wCnt + ' คน</b>' +
+        (totQ > 0 ? ' · ผลผลิต <b>' + fmt(totQ) + '</b>' : '') + ' (เรียงตามวันที่)</div>' +
+        '<div class="wl-scroll"><table><thead><tr>' +
+        '<th>วันที่</th><th>เวลา</th><th>Job (WL)</th><th>พนักงาน</th><th>ชิ้นส่วน / ขั้นตอน</th><th>เครื่องจักร</th><th class="r">ชม.</th><th class="r">จำนวน</th>' +
+        '</tr></thead><tbody>' +
+        rows.map(function (r) {
+          var pt = [r.part, r.task].filter(Boolean).join(' · ') || '-';
+          var tm = (r.start || r.end) ? (r.start + '–' + r.end) : '-';
+          return '<tr>' +
+            '<td>' + esc(r.date || '-') + '</td>' +
+            '<td>' + esc(tm) + '</td>' +
+            '<td><b>' + esc(r.job) + '</b></td>' +
+            '<td title="' + esc(r.workerFull) + '">' + esc(r.worker || '-') + '</td>' +
+            '<td>' + esc(pt) + '</td>' +
+            '<td>' + esc(r.machine || '-') + '</td>' +
+            '<td class="r"><b>' + r.total.toFixed(2) + '</b></td>' +
+            '<td class="r">' + (r.qty > 0 ? fmt(r.qty) : '-') + '</td>' +
+            '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    }
+
+    var allDirectRows = [];
+    directGroups.forEach(function (g) { allDirectRows = allDirectRows.concat(g.rows); });
+    allDirectRows = wlSortChrono(allDirectRows);
+
+    var headHtml = '<div class="wl-pop-head"><span class="wl-pop-title">⏱️ บันทึกเวลาทำงานไลน์ผลิต (Production Worklog)</span>' + srcBadge + '</div>';
+    var chipsHtml = '';
+    if (directGroups.length) {
+      chipsHtml = '<div class="wl-chips" id="wlPopChips">';
+      if (directGroups.length > 1) {
+        chipsHtml += '<button type="button" class="wl-chip active" data-wl-key="ALL">ทั้งหมด (' + allDirectRows.length + ')</button>';
+      }
+      directGroups.forEach(function (g, gi) {
+        var act = (directGroups.length === 1 && gi === 0) ? ' active' : '';
+        var tag = g.matchType === 'exact' ? '' : ' ↔ ' + g.wlJob;
+        chipsHtml += '<button type="button" class="wl-chip' + act + '" data-wl-key="D' + gi + '">' +
+          esc(g.mpJob + tag) + ' (' + g.rows.length + ')</button>';
+      });
+      chipsHtml += '</div>';
+    }
+
+    var bodyHtml = directGroups.length
+      ? renderRowsTable(allDirectRows)
+      : '<div class="wl-empty">ยังไม่มีประวัติการบันทึกเวลาใน Worklog สำหรับ Job: <b>' + esc(mpJobs.join(', ')) + '</b></div>';
+
+    wrap.innerHTML = headHtml + chipsHtml + '<div id="wlPopTableArea">' + bodyHtml + '</div>';
+    positionTip(cell, tip);
+
+    var chipsEl = $('wlPopChips');
+    if (chipsEl) {
+      chipsEl.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-wl-key]');
+        if (!btn) return;
+        chipsEl.querySelectorAll('.wl-chip').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        var k = btn.dataset.wlKey;
+        var area = $('wlPopTableArea');
+        if (!area) return;
+        if (k === 'ALL') {
+          area.innerHTML = renderRowsTable(allDirectRows);
+        } else if (k.charAt(0) === 'D') {
+          var g = directGroups[parseInt(k.slice(1), 10)];
+          if (g) area.innerHTML = renderRowsTable(g.rows);
+        }
+        positionTip(cell, tip);
+      });
+    }
   }
 
   async function saveDocComment(inp) {
@@ -1754,6 +2055,81 @@
     $('qSearch').oninput = function () { clearTimeout(debT); debT = setTimeout(function () { render(false); }, 160); };
     $('dqSearch').oninput = drawDueList;
     $('pqSearch').oninput = drawProjectList;
+
+    // Due Date Tree expand/collapse, Quick Presets & Date Range Picker
+    $('duList').onclick = function (e) {
+      var ey = e.target.closest('[data-du-exp-y]');
+      if (ey) {
+        var y = ey.dataset.duExpY;
+        duOpenY[y] = (duOpenY[y] === false);
+        drawDueList();
+        return;
+      }
+      var em = e.target.closest('[data-du-exp-m]');
+      if (em) {
+        var ym = em.dataset.duExpM;
+        duOpenM[ym] = !duOpenM[ym];
+        drawDueList();
+      }
+    };
+    function applyDueRange() {
+      if (!D) return;
+      var f = ($('duFrom') && $('duFrom').value) || '';
+      var to = ($('duTo') && $('duTo').value) || '';
+      if (!f && !to) return;
+      var cnt = getAllDueCounts();
+      selDue.clear();
+      Object.keys(cnt).forEach(function (k) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        if ((!f || k >= f) && (!to || k <= to)) selDue.add(k);
+      });
+      updateFilterLabels(); drawDueList(); applyFilter(false);
+    }
+    if ($('duFrom')) $('duFrom').onchange = applyDueRange;
+    if ($('duTo')) $('duTo').onchange = applyDueRange;
+    if ($('duePresets')) {
+      $('duePresets').onclick = function (e) {
+        var b = e.target.closest('[data-du-pre]');
+        if (!b || !D) return;
+        var kind = b.dataset.duPre;
+        var cnt = getAllDueCounts();
+        var now = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        var todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        var curYM = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+        var nm = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        var nextYM = nm.getFullYear() + '-' + pad(nm.getMonth() + 1);
+        var d30 = new Date(now.getTime() + 30 * 86400000);
+        var d30Str = d30.getFullYear() + '-' + pad(d30.getMonth() + 1) + '-' + pad(d30.getDate());
+        selDue.clear();
+        if ($('duFrom')) $('duFrom').value = '';
+        if ($('duTo')) $('duTo').value = '';
+        Object.keys(cnt).forEach(function (k) {
+          if (kind === 'blank') { if (k === BLANK) selDue.add(k); return; }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+          if (kind === 'overdue' && k < todayStr) selDue.add(k);
+          else if (kind === 'this_month' && k.slice(0, 7) === curYM) selDue.add(k);
+          else if (kind === 'next_month' && k.slice(0, 7) === nextYM) selDue.add(k);
+          else if (kind === 'next_30' && k >= todayStr && k <= d30Str) selDue.add(k);
+        });
+        updateFilterLabels(); drawDueList(); applyFilter(false);
+        $('ddDue').open = false;
+      };
+    }
+    if ($('btnDuAll')) $('btnDuAll').onclick = function () {
+      Object.keys(getAllDueCounts()).forEach(function (k) { selDue.add(k); });
+      updateFilterLabels(); drawDueList();
+    };
+    if ($('btnDuNone')) $('btnDuNone').onclick = function () {
+      selDue.clear();
+      if ($('duFrom')) $('duFrom').value = '';
+      if ($('duTo')) $('duTo').value = '';
+      updateFilterLabels(); drawDueList();
+    };
+    if ($('btnDuApply')) $('btnDuApply').onclick = function () {
+      applyFilter(false);
+      $('ddDue').open = false;
+    };
     $('btnPjAll').onclick = function () { pjShown().forEach(function (p) { selPj.add(p.no); }); updateFilterLabels(); drawProjectList(); };
     $('btnPjNone').onclick = function () { pjShown().forEach(function (p) { selPj.delete(p.no); }); updateFilterLabels(); drawProjectList(); };
     $('pjGroups').onclick = function (e) {
@@ -1768,6 +2144,8 @@
     $('btnClearFilter').onclick = function () {
       selSt.clear(); selPj.clear(); selDue.clear(); colF = {}; sortKey = ''; sortDir = 1; quickFilter = ''; curCat = 0;
       $('qSearch').value = ''; $('dqSearch').value = ''; $('pqSearch').value = '';
+      if ($('duFrom')) $('duFrom').value = '';
+      if ($('duTo')) $('duTo').value = '';
       document.querySelectorAll('[data-qf]').forEach(function (x) { x.classList.remove('active'); });
       document.querySelectorAll('#sbCatNav [data-cat]').forEach(function (x) { x.classList.toggle('active', +x.dataset.cat === 0); });
       tkFromData(); drawDueList(); drawProjectList(); applyFilter(false);
@@ -1782,7 +2160,21 @@
       if (!ds) return;
       if (ds.st !== undefined) { e.target.checked ? selSt.add(ds.st) : selSt.delete(ds.st); updateFilterLabels(); }
       if (ds.pj !== undefined) { e.target.checked ? selPj.add(ds.pj) : selPj.delete(ds.pj); updateFilterLabels(); }
-      if (ds.du !== undefined) { e.target.checked ? selDue.add(ds.du) : selDue.delete(ds.du); updateFilterLabels(); }
+      if (ds.du !== undefined) { e.target.checked ? selDue.add(ds.du) : selDue.delete(ds.du); updateFilterLabels(); drawDueList(); }
+      if (ds.duY !== undefined) {
+        var yPref = ds.duY + '-';
+        Object.keys(getAllDueCounts()).forEach(function (k) {
+          if (k.indexOf(yPref) === 0) e.target.checked ? selDue.add(k) : selDue.delete(k);
+        });
+        updateFilterLabels(); drawDueList();
+      }
+      if (ds.duM !== undefined) {
+        var mPref = ds.duM + '-';
+        Object.keys(getAllDueCounts()).forEach(function (k) {
+          if (k.indexOf(mPref) === 0) e.target.checked ? selDue.add(k) : selDue.delete(k);
+        });
+        updateFilterLabels(); drawDueList();
+      }
     });
 
     // Virtual scroll

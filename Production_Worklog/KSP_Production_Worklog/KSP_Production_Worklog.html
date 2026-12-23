@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KSP Production Worklog — Worklog &amp; Productivity Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../../shared/theme_responsive.css?v=20261210">
+  <script src="../../shared/theme_responsive.js"></script>
+  <script src="../../shared/config.js"></script>
+  <script src="../../shared/auth.js"></script>
+  <script src="../../shared/data/company_profiles.js"></script>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- ==================== LEFT SIDEBAR (340px, collapsible) ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="brand-row">
+        <div class="brand-logo-wrap">
+          <img id="uiLogo" src="../../shared/assets/Logo_KSP_Vietnam_Transparent.png" alt="KSP Logo" onerror="this.classList.add('hidden');document.getElementById('uiLogoFallback').classList.remove('hidden')">
+          <span id="uiLogoFallback" class="brand-fallback hidden">KSP</span>
+        </div>
+        <div style="min-width:0;flex:1">
+          <div class="brand-title" data-i18n="appTitle">KSP Production Worklog</div>
+          <div class="brand-sub" data-i18n="appSub">วิเคราะห์เวลาทำงานไลน์ผลิต (HCM &amp; HAN)</div>
+        </div>
+      </div>
+
+      <!-- 4-Language Bar -->
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" data-lang="th">🇹🇭 ไทย</button>
+        <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        <button type="button" class="lang-btn" data-lang="vi">🇻🇳 VI</button>
+        <button type="button" class="lang-btn" data-lang="zh">🇨🇳 中文</button>
+      </div>
+
+      <!-- User Bar -->
+      <div class="user-bar" id="userBar">
+        <div class="user-info" id="userInfoText">👤 Local Mode · admin</div>
+        <div class="user-actions">
+          <button type="button" class="btn btn-xs" id="btnPortal" data-i18n="btnPortal">Portal</button>
+          <button type="button" class="btn btn-xs hidden" id="btnLogout" data-i18n="btnLogout">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-body">
+      <!-- Card 1: Site & Data Source -->
+      <div class="sb-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCard1">1. โรงงาน / สาขา &amp; แหล่งข้อมูล</span>
+        </div>
+        <div class="seg-group" id="siteGroup" style="margin-bottom:8px">
+          <button type="button" class="seg-btn active" data-site="HCM">🏭 HCM (Binh Duong)</button>
+          <button type="button" class="seg-btn" data-site="HAN">🏭 HAN (Hai Duong)</button>
+        </div>
+        <div class="source-badge-box" id="sourceStatusBox">
+          <span class="src-dot src-sample" id="srcDot"></span>
+          <span id="srcStatusText">Sample Data (Excel)</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Global Filters -->
+      <div class="sb-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCard2">2. ตัวกรองข้อมูล (Filters)</span>
+          <button type="button" class="btn btn-xs" id="btnResetFilters" data-i18n="btnClear">↺ ล้าง</button>
+        </div>
+
+        <label class="field-label" data-i18n="lblDateRange">ช่วงวันที่ (Date Range)</label>
+        <div class="date-row">
+          <input type="date" id="fltDateFrom" class="inp">
+          <span class="date-sep">–</span>
+          <input type="date" id="fltDateTo" class="inp">
+        </div>
+        <div class="preset-row" id="datePresets">
+          <button type="button" class="chip-btn active" data-preset="all" data-i18n="preAll">ทั้งหมด</button>
+          <button type="button" class="chip-btn" data-preset="latestMonth" data-i18n="preLatestMonth">เดือนล่าสุด</button>
+          <button type="button" class="chip-btn" data-preset="prevMonth" data-i18n="prePrevMonth">เดือนก่อน</button>
+          <button type="button" class="chip-btn" data-preset="last7" data-i18n="preLast7">7 วันล่าสุด</button>
+        </div>
+
+        <label class="field-label" style="margin-top:9px" data-i18n="lblShift">กะทำงาน (Shift)</label>
+        <div class="seg-group seg-3" id="shiftGroup">
+          <button type="button" class="seg-btn active" data-shift="all" data-i18n="optAll">ทั้งหมด</button>
+          <button type="button" class="seg-btn" data-shift="Ca 1">Ca 1</button>
+          <button type="button" class="seg-btn" data-shift="Ca 2">Ca 2</button>
+        </div>
+
+        <label class="field-label" style="margin-top:9px" data-i18n="lblWorkType">ประเภทงาน (Work Type)</label>
+        <div class="seg-group seg-3" id="workTypeGroup">
+          <button type="button" class="seg-btn active" data-wtype="all" data-i18n="optAll">ทั้งหมด</button>
+          <button type="button" class="seg-btn" data-wtype="direct" data-i18n="optDirect">ผลิต (Job)</button>
+          <button type="button" class="seg-btn" data-wtype="indirect" data-i18n="optIndirect">Indirect</button>
+        </div>
+
+        <label class="field-label" style="margin-top:9px" data-i18n="lblWorker">พนักงาน (Worker)</label>
+        <select id="fltWorker" class="inp"></select>
+
+        <label class="field-label" style="margin-top:8px" data-i18n="lblMachine">เครื่องจักร (Machine)</label>
+        <select id="fltMachine" class="inp"></select>
+
+        <label class="field-label" style="margin-top:8px" data-i18n="lblSearch">ค้นหา Job / ชิ้นงาน / งาน</label>
+        <input type="search" id="fltSearch" class="inp" data-i18n-ph="phSearch" placeholder="เช่น 1659, 1556, Hàn, Pallet...">
+      </div>
+
+      <!-- Card 3: Quick Insight Filters -->
+      <div class="sb-card">
+        <div class="sb-card-title">
+          <span data-i18n="sbCard3">3. ตัวกรองด่วน (Quick Insights)</span>
+        </div>
+        <div class="alert-nav" id="quickFilterNav">
+          <button type="button" class="alert-btn alert-amber" data-qf="ot">
+            <span data-i18n="qfOT">🔥 มีชั่วโมง OT (TC &gt; 0)</span>
+            <span class="alert-count" id="cntQfOT">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-info" data-qf="machine">
+            <span data-i18n="qfMachine">⚙️ ใช้เครื่องจักร (Machine)</span>
+            <span class="alert-count" id="cntQfMachine">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-purple" data-qf="indirect">
+            <span data-i18n="qfIndirect">🛠️ งาน Indirect / 5S / ซ่อม</span>
+            <span class="alert-count" id="cntQfIndirect">0</span>
+          </button>
+          <button type="button" class="alert-btn alert-red" data-qf="audit">
+            <span data-i18n="qfAudit">⚠️ ข้อมูลผิดปกติ (Audit)</span>
+            <span class="alert-count" id="cntQfAudit">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-foot">
+      <div class="foot-row">
+        <button type="button" class="btn btn-primary" id="btnExportCsv" style="flex:1" data-i18n="btnExportCsv">📊 Export CSV</button>
+        <button type="button" class="btn" id="btnPrint" data-i18n="btnPrint">🖨️ พิมพ์ / PDF</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== RIGHT MAIN WORKSPACE ==================== -->
+  <main class="main-area">
+    <!-- Top Toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <button type="button" class="btn btn-icon" id="btnToggleSidebar" title="Toggle Sidebar">◀</button>
+        <div class="metric-pills">
+          <div class="mpill"><span class="mpill-lbl" data-i18n="mpTotal">ชม.รวม</span><b id="mpTotalVal">0.0</b></div>
+          <div class="mpill"><span class="mpill-lbl" data-i18n="mpHC">HC</span><b id="mpHCVal">0.0</b></div>
+          <div class="mpill mpill-amber"><span class="mpill-lbl" data-i18n="mpTC">OT (TC)</span><b id="mpTCVal">0.0</b></div>
+          <div class="mpill mpill-sky"><span class="mpill-lbl" data-i18n="mpWorkers">พนักงาน</span><b id="mpWorkersVal">0</b></div>
+          <div class="mpill"><span class="mpill-lbl" data-i18n="mpRows">รายการ</span><b id="mpRowsVal">0</b></div>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-sm" id="btnRefreshTop" data-i18n="btnRefresh">🔄 รีเฟรช</button>
+      </div>
+    </header>
+
+    <!-- View Tabs -->
+    <nav class="view-tabs" id="viewTabs">
+      <button type="button" class="vtab active" data-view="overview" data-i18n="tabOverview">📊 ภาพรวม (Overview)</button>
+      <button type="button" class="vtab" data-view="workers" data-i18n="tabWorkers">👷 พนักงาน (Workers)</button>
+      <button type="button" class="vtab" data-view="jobs" data-i18n="tabJobs">📦 งาน &amp; ผลผลิต (Jobs)</button>
+      <button type="button" class="vtab" data-view="machines" data-i18n="tabMachines">⚙️ เครื่องจักร &amp; ขั้นตอน</button>
+      <button type="button" class="vtab" data-view="raw" data-i18n="tabRaw">📋 บันทึกทั้งหมด (Raw)</button>
+      <button type="button" class="vtab" data-view="audit" data-i18n="tabAudit">🩺 ตรวจสอบเวลา (Audit) <span class="tab-badge" id="auditTabBadge">0</span></button>
+    </nav>
+
+    <!-- Workspace Scroll Area -->
+    <div class="workspace" id="workspace">
+
+      <!-- Print Header (visible only when printing) -->
+      <div class="print-only print-header" id="printHeader"></div>
+
+      <!-- Empty / Not Connected State (e.g. HAN before Spreadsheet ID is linked) -->
+      <section class="empty-site-card hidden" id="emptySiteState">
+        <div class="empty-icon">🏭</div>
+        <h2 id="emptySiteTitle">HAN (Hai Duong) — ยังไม่ได้เชื่อมต่อ Google Sheets</h2>
+        <p id="emptySiteDesc">ขณะนี้สาขานี้ยังไม่ได้ตั้งค่า Spreadsheet ID ในระบบหลังบ้าน เมื่อพร้อมใช้งานสามารถส่งลิงก์ Google Sheets เพื่อเชื่อมผ่าน <code>shared/backend/Code.gs</code> ได้ทันที</p>
+        <div style="margin-top:14px">
+          <button type="button" class="btn btn-primary" id="btnSwitchToHCM" data-i18n="btnSwitchHCM">กลับไปดูข้อมูล HCM (Binh Duong)</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+      <section class="view-pane" id="pane-overview">
+        <!-- 6 KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-sky">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiTotalHrs">ชั่วโมงทำงานรวม (Tổng giờ)</span><span class="kpi-ico">⏱️</span></div>
+            <div class="kpi-val" id="kpiTotalHrs">0.00 h</div>
+            <div class="kpi-sub" id="kpiTotalSub">0 วัน · เฉลี่ย 0.0 h/วัน</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiHCHrs">ชั่วโมงปกติ (Giờ HC)</span><span class="kpi-ico">🟢</span></div>
+            <div class="kpi-val" id="kpiHCHrs">0.00 h</div>
+            <div class="kpi-sub" id="kpiHCSub">0% ของชั่วโมงรวม</div>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiTCHrs">ชั่วโมง OT (Giờ TC)</span><span class="kpi-ico">🔥</span></div>
+            <div class="kpi-val" id="kpiTCHrs">0.00 h</div>
+            <div class="kpi-sub" id="kpiTCSub">OT Rate: 0.0%</div>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiMachHrs">ชั่วโมงเครื่องจักร (Giờ máy)</span><span class="kpi-ico">⚙️</span></div>
+            <div class="kpi-val" id="kpiMachHrs">0.00 h</div>
+            <div class="kpi-sub" id="kpiMachSub">คิด 100% ของชม.รวมเมื่อใช้เครื่อง</div>
+          </div>
+          <div class="kpi-card kpi-cyan">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiOutput">ยอดผลผลิตรวม (Số lượng)</span><span class="kpi-ico">📦</span></div>
+            <div class="kpi-val" id="kpiOutput">0</div>
+            <div class="kpi-sub" id="kpiOutputSub">0 Jobs · 0 รายการมีจำนวน</div>
+          </div>
+          <div class="kpi-card kpi-ind">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="kpiDirect">สัดส่วนงานผลิตตรง (Direct %)</span><span class="kpi-ico">🎯</span></div>
+            <div class="kpi-val" id="kpiDirect">0.0%</div>
+            <div class="kpi-sub" id="kpiDirectSub">Direct 0 h · Indirect 0 h</div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="chart-grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="chDailyTitle">แนวโน้มชั่วโมงทำงานรายวัน (HC vs OT)</h3>
+                <div class="panel-sub" data-i18n="chDailySub">คลิกแท่งวันเพื่อกรองดูข้อมูลเฉพาะวันนั้น</div>
+              </div>
+              <div class="legend-inline">
+                <span><i class="lg-dot" style="background:#38bdf8"></i>HC</span>
+                <span><i class="lg-dot" style="background:#f59e0b"></i>OT (TC)</span>
+              </div>
+            </div>
+            <div class="chart-box" id="chartDailyTrend"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="chSplitTitle">โครงสร้างชั่วโมง: Direct vs Indirect &amp; กะทำงาน</h3>
+                <div class="panel-sub" data-i18n="chSplitSub">เปรียบเทียบเวลาผลิตจริงกับงานสนับสนุน (5S, เรียน, ซ่อม, คลัง)</div>
+              </div>
+            </div>
+            <div class="split-viz" id="chartSplitViz"></div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="chart-grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="chTopJobsTitle">Top 10 Jobs ที่ใช้ชั่วโมงสูงสุด</h3>
+                <div class="panel-sub" data-i18n="chTopJobsSub">คลิกเพื่อดูรายละเอียดชิ้นส่วนและพนักงานใน Job นั้น</div>
+              </div>
+            </div>
+            <div class="hbar-list" id="chartTopJobs"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="chTopMachTitle">Top 10 เครื่องจักรที่ใช้งานสูงสุด</h3>
+                <div class="panel-sub" data-i18n="chTopMachSub">ชั่วโมงเครื่องจักร (100% ของชม.ทำงานในแถวที่ระบุเครื่อง)</div>
+              </div>
+            </div>
+            <div class="hbar-list" id="chartTopMachines"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: WORKERS ==================== -->
+      <section class="view-pane hidden" id="pane-workers">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 data-i18n="wkTitle">สรุปเวลาการทำงานรายบุคคล (เทียบเท่าชีท 1–22)</h3>
+              <div class="panel-sub" data-i18n="wkSub">คลิกแถวพนักงานเพื่อเปิดดู Timeline รายวัน, งานที่ทำ และประวัติการบันทึกทั้งหมด</div>
+            </div>
+            <div class="panel-tools">
+              <input type="search" id="wkSearch" class="inp inp-sm" data-i18n-ph="phWorkerSearch" placeholder="ค้นหาชื่อพนักงาน...">
+              <select id="wkSort" class="inp inp-sm">
+                <option value="total_desc" data-i18n="sortTotalDesc">ชั่วโมงรวม (มาก → น้อย)</option>
+                <option value="tc_desc" data-i18n="sortOTDesc">OT (มาก → น้อย)</option>
+                <option value="qty_desc" data-i18n="sortQtyDesc">ผลผลิต (มาก → น้อย)</option>
+                <option value="direct_desc" data-i18n="sortDirectDesc">Direct % (มาก → น้อย)</option>
+                <option value="name_asc" data-i18n="sortNameAsc">ชื่อ (A → Z)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="thWorker">พนักงาน (ชื่อย่อ / ชื่อเต็ม)</th>
+                  <th class="num" data-i18n="thDays">วันทำงาน</th>
+                  <th class="num" data-i18n="thHC">ชม. HC</th>
+                  <th class="num" data-i18n="thTC">ชม. OT</th>
+                  <th class="num" data-i18n="thTotal">ชม. รวม</th>
+                  <th class="num" data-i18n="thOTRate">% OT</th>
+                  <th class="num" data-i18n="thAvgDay">เฉลี่ย/วัน</th>
+                  <th class="num" data-i18n="thDirectPct">Direct %</th>
+                  <th class="num" data-i18n="thJobsCnt">จำนวน Job</th>
+                  <th class="num" data-i18n="thQty">ผลผลิตรวม</th>
+                </tr>
+              </thead>
+              <tbody id="workersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: JOBS & OUTPUT ==================== -->
+      <section class="view-pane hidden" id="pane-jobs">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 data-i18n="jobTitle">วิเคราะห์ชั่วโมงและผลผลิตราย Job</h3>
+              <div class="panel-sub" data-i18n="jobSub">คลิกที่ Job เพื่อเจาะลึกชิ้นส่วน (Tên chi tiết), ขั้นตอนการทำงาน และยอดสะสม (Lũy kế)</div>
+            </div>
+            <div class="panel-tools">
+              <input type="search" id="jobSearch" class="inp inp-sm" data-i18n-ph="phJobSearch" placeholder="ค้นหารหัส Job...">
+              <select id="jobSort" class="inp inp-sm">
+                <option value="total_desc" data-i18n="sortTotalDesc">ชั่วโมงรวม (มาก → น้อย)</option>
+                <option value="qty_desc" data-i18n="sortQtyDesc">ผลผลิต (มาก → น้อย)</option>
+                <option value="workers_desc" data-i18n="sortWorkersDesc">จำนวนคน (มาก → น้อย)</option>
+                <option value="job_asc" data-i18n="sortJobAsc">รหัส Job (A → Z)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="thJob">Job / กิจกรรม</th>
+                  <th data-i18n="thType">ประเภท</th>
+                  <th class="num" data-i18n="thWorkersCnt">พนักงาน</th>
+                  <th class="num" data-i18n="thHC">ชม. HC</th>
+                  <th class="num" data-i18n="thTC">ชม. OT</th>
+                  <th class="num" data-i18n="thTotal">ชม. รวม</th>
+                  <th class="num" data-i18n="thMachHrs">ชม. เครื่อง</th>
+                  <th class="num" data-i18n="thPartsCnt">ชิ้นส่วน</th>
+                  <th class="num" data-i18n="thQty">ผลผลิตรวม</th>
+                  <th data-i18n="thLastDate">วันล่าสุด</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: MACHINES & TASKS ==================== -->
+      <section class="view-pane hidden" id="pane-machines">
+        <div class="chart-grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="machTitle">การใช้งานเครื่องจักร (Machine Utilization)</h3>
+                <div class="panel-sub" data-i18n="machSub">สรุปชั่วโมงเครื่องจักร (100% ของ Tổng giờ), จำนวนครั้ง และผู้ใช้งานหลัก</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th data-i18n="thMachine">เครื่องจักร (Tên máy)</th>
+                    <th class="num" data-i18n="thSessions">รายการ</th>
+                    <th class="num" data-i18n="thMachHrs">ชม. เครื่อง</th>
+                    <th class="num" data-i18n="thShare">สัดส่วน %</th>
+                    <th data-i18n="thTopUser">ผู้ใช้งานหลัก</th>
+                  </tr>
+                </thead>
+                <tbody id="machinesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 data-i18n="taskTitle">สรุปตามขั้นตอน/ประเภทงาน (Operations)</h3>
+                <div class="panel-sub" data-i18n="taskSub">อ้างอิงจากคอลัมน์ Mô tả chi tiết công việc</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th data-i18n="thTask">ขั้นตอน / งาน</th>
+                    <th class="num" data-i18n="thSessions">รายการ</th>
+                    <th class="num" data-i18n="thTotal">ชม. รวม</th>
+                    <th class="num" data-i18n="thQty">ผลผลิต</th>
+                    <th class="num" data-i18n="thShare">สัดส่วน %</th>
+                  </tr>
+                </thead>
+                <tbody id="tasksTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: RAW WORKLOG ==================== -->
+      <section class="view-pane hidden" id="pane-raw">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 data-i18n="rawTitle">ตารางบันทึกเวลาฉบับเต็ม (NHAP SAN XUAT)</h3>
+              <div class="panel-sub" id="rawCountSub">แสดง 0 รายการ</div>
+            </div>
+            <div class="panel-tools">
+              <select id="rawPageSize" class="inp inp-sm">
+                <option value="50">50 / หน้า</option>
+                <option value="100" selected>100 / หน้า</option>
+                <option value="250">250 / หน้า</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thDate">วันที่</th>
+                  <th data-i18n="thJob">Job</th>
+                  <th data-i18n="thTime">เวลา</th>
+                  <th data-i18n="thShift">กะ</th>
+                  <th class="num">HC</th>
+                  <th class="num">TC</th>
+                  <th class="num" data-i18n="thTotal">รวม</th>
+                  <th data-i18n="thMachine">เครื่องจักร</th>
+                  <th class="num" data-i18n="thMachHrs">ชม.เครื่อง</th>
+                  <th data-i18n="thPart">ชิ้นส่วน</th>
+                  <th data-i18n="thTask">รายละเอียดงาน</th>
+                  <th data-i18n="thWorkerShort">ผู้ผลิต</th>
+                  <th class="num" data-i18n="thQtyShort">จำนวน</th>
+                  <th class="num" data-i18n="thCum">สะสม</th>
+                </tr>
+              </thead>
+              <tbody id="rawTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="rawPager"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: DATA QUALITY & TIME AUDIT ==================== -->
+      <section class="view-pane hidden" id="pane-audit">
+        <div class="kpi-grid kpi-grid-4">
+          <div class="kpi-card kpi-red clickable-card" data-audit-cat="bad_date">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="auBadDate">วันที่ผิดรูปแบบ / ปีผิด</span><span class="kpi-ico">📅</span></div>
+            <div class="kpi-val" id="auCntBadDate">0</div>
+            <div class="kpi-sub" data-i18n="auBadDateSub">เช่น พิมพ์ผิดปี 5026, 2029 หรือ 13:11/2026</div>
+          </div>
+          <div class="kpi-card kpi-amber clickable-card" data-audit-cat="no_worker">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="auNoWorker">ลืมกรอกชื่อผู้ผลิต</span><span class="kpi-ico">👤</span></div>
+            <div class="kpi-val" id="auCntNoWorker">0</div>
+            <div class="kpi-sub" data-i18n="auNoWorkerSub">คอลัมน์ Người sản xuất ว่าง</div>
+          </div>
+          <div class="kpi-card kpi-purple clickable-card" data-audit-cat="time_mismatch">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="auTimeMismatch">ชั่วโมงไม่ตรงกฎ HUONG DAN</span><span class="kpi-ico">⏱️</span></div>
+            <div class="kpi-val" id="auCntMismatch">0</div>
+            <div class="kpi-sub" data-i18n="auTimeMismatchSub">ส่วนต่าง &gt; 0.05 ชม. เทียบสูตร Ca 1 / Ca 2</div>
+          </div>
+          <div class="kpi-card kpi-sky clickable-card" data-audit-cat="multi_output">
+            <div class="kpi-top"><span class="kpi-lbl" data-i18n="auMultiOut">แถว Multi-Output (ไม่กรอกเวลา)</span><span class="kpi-ico">ℹ️</span></div>
+            <div class="kpi-val" id="auCntMulti">0</div>
+            <div class="kpi-sub" data-i18n="auMultiOutSub">ผลิตหลายชิ้นในช่วงเวลาเดียวกัน (Info)</div>
+          </div>
+        </div>
+
+        <div class="panel-card" style="margin-top:12px">
+          <div class="panel-head">
+            <div>
+              <h3 data-i18n="auTableTitle">รายการที่ตรวจพบจากการตรวจสอบเวลา &amp; คุณภาพข้อมูล</h3>
+              <div class="panel-sub" data-i18n="auTableSub">อ้างอิงกฎคำนวณเวลาจากชีท HUONG DAN และ KIEM TRA GIO</div>
+            </div>
+            <div class="panel-tools">
+              <select id="auFilterCat" class="inp inp-sm">
+                <option value="errors" data-i18n="auOptErrors">เฉพาะรายการผิดปกติ (Errors)</option>
+                <option value="bad_date" data-i18n="auBadDate">วันที่ผิดรูปแบบ / ปีผิด</option>
+                <option value="no_worker" data-i18n="auNoWorker">ลืมกรอกชื่อผู้ผลิต</option>
+                <option value="time_mismatch" data-i18n="auTimeMismatch">ชั่วโมงไม่ตรงกฎ HUONG DAN</option>
+                <option value="multi_output" data-i18n="auMultiOut">แถว Multi-Output (Info)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thIssue">ประเภทปัญหา</th>
+                  <th data-i18n="thDate">วันที่</th>
+                  <th data-i18n="thWorkerShort">ผู้ผลิต</th>
+                  <th data-i18n="thJob">Job</th>
+                  <th data-i18n="thTime">เวลา</th>
+                  <th data-i18n="thShift">กะ</th>
+                  <th class="num" data-i18n="thRecorded">บันทึก (HC/TC)</th>
+                  <th class="num" data-i18n="thExpected">สูตรมาตรฐาน (HC/TC)</th>
+                  <th data-i18n="thDetail">รายละเอียด</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Shift Rules Reference Card (HUONG DAN) -->
+        <div class="panel-card" style="margin-top:12px">
+          <div class="panel-head">
+            <div>
+              <h3 data-i18n="ruleTitle">📘 กฎการคำนวณชั่วโมงทำงานมาตรฐาน (อ้างอิงชีท HUONG DAN)</h3>
+            </div>
+          </div>
+          <div class="rules-grid">
+            <div class="rule-box">
+              <h4>☀️ Ca 1 (กะกลางวัน)</h4>
+              <ul>
+                <li><b>Giờ HC (ปกติ):</b> 08:00 – 17:00 <i>(เต็มวัน 7.67 ชม.)</i></li>
+                <li><b>เวลาพัก:</b> 10:00–10:10 · 12:00–13:00 · 15:00–15:10 · 17:00–17:30</li>
+                <li><b>Giờ TC (OT):</b> 17:30 – 21:00 <i>(สูงสุด 3.50 ชม.)</i></li>
+              </ul>
+            </div>
+            <div class="rule-box">
+              <h4>🌙 Ca 2 (กะกลางคืน)</h4>
+              <ul>
+                <li><b>Giờ HC (ปกติ):</b> 20:00 – 05:00 วันถัดไป <i>(เต็มวัน 7.67 ชม.)</i></li>
+                <li><b>เวลาพัก:</b> 22:00–22:10 · 00:00–01:00 · 03:00–03:10 · 05:00–05:30</li>
+                <li><b>Giờ TC (OT):</b> 05:30 – 08:00 <i>(สูงสุด 2.50 ชม.)</i></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /.workspace -->
+  </main>
+</div>
+
+<!-- ==================== SLIDE-OVER DETAIL DRAWER (Worker / Job Drill-down) ==================== -->
+<div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+<aside class="detail-drawer hidden" id="detailDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawerTitle">Detail</h2>
+      <div class="drawer-sub" id="drawerSub"></div>
+    </div>
+    <button type="button" class="btn btn-icon" id="btnCloseDrawer" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div id="toast"></div>
+
+<script src="sample_data_hcm.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

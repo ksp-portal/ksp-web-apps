@@ -402,6 +402,50 @@ html, body {
 .popup-box input.dc:focus { outline: none; border-color: var(--accent); }
 .popup-box .dcs { display: inline-block; margin-left: 5px; font-size: 11px; font-weight: 700; }
 
+/* Worklog Timeline inside Master Plan Job WIP Popover */
+.wl-pop-sec {
+  margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border);
+}
+.wl-pop-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 6px; flex-wrap: wrap;
+}
+.wl-pop-title { font-size: 12.5px; font-weight: 800; color: var(--accent); }
+.wl-src-tag {
+  font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.3);
+}
+.wl-src-tag.live { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.35); }
+.wl-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; align-items: center; }
+.wl-chip {
+  font-family: inherit; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+  cursor: pointer; transition: .12s;
+}
+.wl-chip:hover { border-color: var(--accent); }
+.wl-chip.active { background: var(--primary); border-color: var(--accent); color: #fff; }
+.wl-chip.near { border-style: dashed; color: #fcd34d; border-color: rgba(245,158,11,.5); }
+.wl-chip.near.active { background: #d97706; color: #fff; border-style: solid; }
+.wl-scroll { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; }
+.wl-scroll table { margin-top: 0; }
+.wl-scroll th { position: sticky; top: 0; z-index: 1; font-size: 11px; }
+.wl-scroll td { font-size: 11.5px; padding: 3px 6px; }
+.wl-empty {
+  padding: 10px 12px; border-radius: 7px; background: rgba(30,41,59,.45);
+  border: 1px dashed var(--border); color: var(--muted); font-size: 11.5px;
+}
+.wl-match-tag {
+  font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-left: 3px;
+}
+.wl-match-exact { background: rgba(34,197,94,.2); color: #86efac; }
+.wl-match-near { background: rgba(245,158,11,.2); color: #fde68a; }
+html[data-theme="light"] .wl-pop-title { color: #0284c7; }
+html[data-theme="light"] .wl-src-tag.live { background: #dcfce7; color: #15803d; border-color: #86efac; }
+html[data-theme="light"] .wl-empty { background: #f8fafc; color: #64748b; }
+html[data-theme="light"] .wl-chip.near { color: #b45309; }
+html[data-theme="light"] .wl-match-exact { background: #dcfce7; color: #15803d; }
+html[data-theme="light"] .wl-match-near { background: #fef3c7; color: #b45309; }
+
 /* Editor & Column Filter */
 .ed-box { width: 340px; }
 .ed-title { font-weight: 700; color: var(--accent); margin-bottom: 7px; word-break: break-word; }
@@ -669,3 +713,33 @@ body.fz-dragging { cursor: col-resize !important; user-select: none !important; 
   #mpTable th.prj .chip-btn { font-size: 9.5px; padding: 1px 4px; margin-top: 2px; }
   #mpTable tr.grp td { height: 24px; font-size: 11px; }
 }
+
+/* ===== Excel-Style Due Date Tree + Presets + Range Picker ===== */
+.dd-panel-due { width: 320px !important; max-width: 92vw; }
+.due-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.due-presets button {
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+  cursor: pointer; transition: .12s;
+}
+.due-presets button:hover { border-color: var(--accent); color: var(--accent); }
+.due-range-row {
+  display: flex; align-items: center; gap: 5px; margin-bottom: 7px;
+}
+.due-range-row input[type="date"] {
+  flex: 1; min-width: 0; padding: 4px 6px !important; font-size: 11.5px !important;
+}
+.due-tree { max-height: 250px; overflow-y: auto; }
+.du-node { display: flex; align-items: center; gap: 5px; padding: 3px 4px; border-radius: 5px; font-size: 12px; }
+.du-node:hover { background: rgba(56,189,248,.1); }
+.du-year { font-weight: 800; color: var(--text); }
+.du-month { padding-left: 18px; font-weight: 600; color: var(--text); }
+.du-day { padding-left: 38px; font-size: 11.5px; color: var(--muted); }
+.du-exp {
+  width: 16px; height: 16px; border: none; background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 10px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.du-exp:hover { color: var(--accent); }
+.du-node label { display: inline-flex; align-items: center; gap: 5px; flex: 1; cursor: pointer; margin: 0; }
+.du-cnt { color: var(--muted); font-size: 11px; font-weight: 500; margin-left: auto; }

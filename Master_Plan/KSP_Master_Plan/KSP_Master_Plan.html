@@ -61,12 +61,6 @@
           <button type="button" class="seg-btn" data-site="HAN">🏭 HAN (Hai Duong)</button>
         </div>
 
-        <label class="field-label" data-i18n="lblCompanyForm">Company Form (Print Header)</label>
-        <div class="seg-group" style="margin-bottom:10px">
-          <button type="button" class="seg-btn active" data-company="th">🇹🇭 KSP Thailand</button>
-          <button type="button" class="seg-btn" data-company="vn">🇻🇳 KSP Vietnam</button>
-        </div>
-
         <label class="field-label" data-i18n="lblPlanMode">มุมมองแผน (Planning Mode)</label>
         <div class="seg-group" id="modeGroup">
           <button type="button" class="seg-btn active" data-mode="project">Project</button>
@@ -217,12 +211,31 @@
         </div>
       </details>
 
-      <!-- Due Date dropdown -->
+      <!-- Due Date dropdown (Excel-Style Year/Month/Day Tree + Presets + Date Range) -->
       <details class="dd" id="ddDue">
         <summary id="sumDue">Due Date ▾</summary>
-        <div class="dd-panel">
-          <input type="text" id="dqSearch" class="dd-search" data-i18n-placeholder="phSearchDue" placeholder="ค้นหา Due Date...">
-          <div class="dd-list" id="duList"></div>
+        <div class="dd-panel dd-panel-due">
+          <div class="due-presets" id="duePresets">
+            <button type="button" data-du-pre="overdue" data-i18n="duPreOverdue">🔴 เลยกำหนด</button>
+            <button type="button" data-du-pre="this_month" data-i18n="duPreThisMonth">📅 เดือนนี้</button>
+            <button type="button" data-du-pre="next_month" data-i18n="duPreNextMonth">📅 เดือนหน้า</button>
+            <button type="button" data-du-pre="next_30" data-i18n="duPreNext30">⚡ 30 วัน</button>
+            <button type="button" data-du-pre="blank" data-i18n="duPreBlank">⚠️ ไม่มีวันส่ง</button>
+          </div>
+          <div class="due-range-row">
+            <input type="date" id="duFrom" title="From Date">
+            <span style="color:var(--muted);font-size:11px">→</span>
+            <input type="date" id="duTo" title="To Date">
+          </div>
+          <input type="text" id="dqSearch" class="dd-search" data-i18n-placeholder="phSearchDue" placeholder="ค้นหาปี / เดือน / วันที่...">
+          <div class="dd-list due-tree" id="duList"></div>
+          <div class="dd-tools" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);justify-content:space-between">
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn btn-xs" id="btnDuAll" data-i18n="btnSelectAll">เลือกทั้งหมด</button>
+              <button type="button" class="btn btn-xs" id="btnDuNone" data-i18n="btnClear">ล้าง</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" id="btnDuApply" data-i18n="btnApply">ตกลง</button>
+          </div>
         </div>
       </details>
 
@@ -437,6 +450,7 @@
 
 <div id="fzDragGuide"></div>
 <div id="fzDragTip"></div>
+<script src="../../Production_Worklog/KSP_Production_Worklog/sample_data_hcm.js"></script>
 <script src="i18n.js"></script>
 <script src="parser.js"></script>
 <script src="app.js"></script>

@@ -120,9 +120,89 @@
   }
 </style>
 <link rel="stylesheet" href="shared/theme_responsive.css?v=20261210">
+<style>
+  /* Keep Login / Sign up / Portal at crisp 100% natural scale with symmetric inputs & full logo */
+  body.portal-page {
+    zoom: 1 !important;
+    min-height: 100vh !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    padding: 56px 16px 32px !important;
+  }
+  body.portal-page .box {
+    width: min(460px, 100%) !important;
+    padding: 34px 36px 30px !important;
+    border-radius: 20px !important;
+  }
+  body.portal-page .box.wide {
+    width: min(1020px, 100%) !important;
+    padding: 28px 32px !important;
+  }
+  body.portal-page .brand-header {
+    margin-bottom: 22px !important;
+  }
+  body.portal-page .brand-logo-wrap {
+    width: auto !important;
+    height: auto !important;
+    padding: 10px 20px !important;
+    margin-bottom: 12px !important;
+    border: none !important;
+  }
+  html[data-theme="light"] body.portal-page .brand-logo-wrap {
+    padding: 4px 0 !important;
+    border: none !important;
+  }
+  body.portal-page .brand-logo-wrap img {
+    height: 58px !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  body.portal-page .sub {
+    font-size: 13.5px !important;
+  }
+  body.portal-page label {
+    font-size: 13px !important;
+    margin: 14px 0 6px !important;
+  }
+  body.portal-page .box input {
+    height: 44px !important;
+    padding: 10px 14px !important;
+    font-size: 14.5px !important;
+    border-radius: 10px !important;
+  }
+  body.portal-page .box .portal-search {
+    height: 38px !important;
+    padding: 8px 12px !important;
+    font-size: 13.5px !important;
+  }
+  body.portal-page .btn-primary {
+    height: 44px !important;
+    padding: 10px 16px !important;
+    font-size: 15px !important;
+    margin-top: 20px !important;
+    border-radius: 10px !important;
+  }
+  body.portal-page .switch {
+    margin-top: 16px !important;
+    font-size: 13px !important;
+  }
+  body.portal-page .link {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+  }
+  body.portal-page details {
+    margin-top: 16px !important;
+    font-size: 12.5px !important;
+  }
+  body.portal-page .ksp-theme-btn,
+  body.portal-page .lang-toggle-btn {
+    padding: 6px 12px !important;
+    font-size: 12.5px !important;
+  }
+</style>
 <script src="shared/theme_responsive.js"></script>
 </head>
-<body>
+<body class="portal-page">
 
 <div id="kspTopRightSlot">
   <div class="lang-dd" id="langDd">
@@ -255,7 +335,8 @@ const I18N = {
       order_request: 'แจ้งความต้องการงาน / ออกแบบ / ประเมินราคา (FEED, FARM, FOOD, SPECIAL, CO) พร้อมแนบรูปและเอกสาร',
       engineering_desk: 'บอร์ดรับช่วงต่องานออกแบบ / ประเมินราคา / วิศวกรรม (FEED, FARM, FOOD, SPECIAL, CO) พร้อมบันทึก BOQ และแนบไฟล์ส่งมอบ',
       purchasing_desk: 'ตรวจสอบและยืนยันราคาวัสดุ/อุปกรณ์ (ERP & NEW Items) จากทีมวิศวกรรม พร้อมแนบใบเสนอราคาซัพพลายเออร์',
-      master_plan: 'วางแผนผลิต ติดตามสถานะโปรเจกต์ สต็อก PO / PR / Job และรายการของขาด (Shortage) พร้อมนำเข้าไฟล์ ERP CSV อัตโนมัติ'
+      master_plan: 'วางแผนผลิต ติดตามสถานะโปรเจกต์ สต็อก PO / PR / Job และรายการของขาด (Shortage) พร้อมนำเข้าไฟล์ ERP CSV อัตโนมัติ',
+      worklog: 'ดูและวิเคราะห์การบันทึกเวลาทำงานของพนักงานไลน์ผลิต (ชั่วโมง HC/OT, รายคน, ราย Job, เครื่องจักร และตรวจสอบเวลา) แยกสาขา HCM / HAN'
     },
     err: {
       INVALID_CREDENTIALS: 'Username หรือ Password ไม่ถูกต้อง',
@@ -310,7 +391,8 @@ const I18N = {
       order_request: 'Submit work, design, or quotation requests (FEED, FARM, FOOD, SPECIAL, CO) with photos & files',
       engineering_desk: 'Engineering & quotation work desk (FEED, FARM, FOOD, SPECIAL, CO) with BOQ and deliverables',
       purchasing_desk: 'Review & confirm material/equipment prices (ERP & NEW Items) with supplier quotations',
-      master_plan: 'Production master plan, project schedule, stock, PO / PR / Job & shortage tracking with ERP CSV import'
+      master_plan: 'Production master plan, project schedule, stock, PO / PR / Job & shortage tracking with ERP CSV import',
+      worklog: 'View & analyze production line employee worklogs (HC/OT hours, workers, jobs, machines & time audit) for HCM & HAN'
     },
     err: {
       INVALID_CREDENTIALS: 'Incorrect username or password',
@@ -365,7 +447,8 @@ const I18N = {
       order_request: 'Gửi yêu cầu công việc / thiết kế / báo giá (FEED, FARM, FOOD, SPECIAL, CO) kèm ảnh và tài liệu',
       engineering_desk: 'Bảng tiếp nhận thiết kế / báo giá / kỹ thuật (FEED, FARM, FOOD, SPECIAL, CO) kèm BOQ và bàn giao',
       purchasing_desk: 'Kiểm tra và xác nhận giá vật tư/thiết bị (ERP & NEW Items) kèm báo giá nhà cung cấp',
-      master_plan: 'Kế hoạch sản xuất, tiến độ dự án, tồn kho, PO / PR / Job & vật tư thiếu (Shortage) từ ERP CSV'
+      master_plan: 'Kế hoạch sản xuất, tiến độ dự án, tồn kho, PO / PR / Job & vật tư thiếu (Shortage) từ ERP CSV',
+      worklog: 'Xem & phân tích nhật ký giờ làm việc công nhân xưởng sản xuất (HC/TC, nhân viên, Job, máy móc & kiểm tra giờ) cho HCM & HAN'
     },
     err: {
       INVALID_CREDENTIALS: 'Sai tên đăng nhập hoặc mật khẩu',
@@ -420,7 +503,8 @@ const I18N = {
       order_request: '提交工作、设计或报价需求 (FEED, FARM, FOOD, SPECIAL, CO) 及附件',
       engineering_desk: '工程与报价工作台 (FEED, FARM, FOOD, SPECIAL, CO)，支持 BOQ 与交付文件',
       purchasing_desk: '核对并确认物料/设备价格 (ERP & NEW Items) 及供应商报价单',
-      master_plan: '生产主计划、项目交付进度、库存、PO / PR / Job 及缺料 (Shortage) 跟踪'
+      master_plan: '生产主计划、项目交付进度、库存、PO / PR / Job 及缺料 (Shortage) 跟踪',
+      worklog: '查看与分析生产线员工工时记录（正班/加班、员工、Job、设备及工时审计），支持 HCM 与 HAN 站点'
     },
     err: {
       INVALID_CREDENTIALS: '用户名或密码不正确',
@@ -443,7 +527,8 @@ const APPS = [
   { id: 'order_request', icon: '📝', icCls: 'ic-sky', tag: 'Sales & Ops', name: 'KSP Order Request Studio', href: 'Order_Request/KSP_Order_Request_Studio/KSP_Order_Request_Studio.html' },
   { id: 'engineering_desk', icon: '🛠️', icCls: 'ic-ind', tag: 'Engineering', name: 'KSP Engineering Work Desk', href: 'Engineering_Desk/KSP_Engineering_Desk/KSP_Engineering_Desk.html' },
   { id: 'purchasing_desk', icon: '💰', icCls: 'ic-em', tag: 'Purchasing', name: 'KSP Purchasing Price Desk', href: 'Purchasing_Desk/KSP_Purchasing_Desk/KSP_Purchasing_Desk.html' },
-  { id: 'master_plan', icon: '📅', icCls: 'ic-cyan', tag: 'Planning', name: 'KSP Master Plan', href: 'Master_Plan/KSP_Master_Plan/KSP_Master_Plan.html' }
+  { id: 'master_plan', icon: '📅', icCls: 'ic-cyan', tag: 'Planning', name: 'KSP Master Plan', href: 'Master_Plan/KSP_Master_Plan/KSP_Master_Plan.html' },
+  { id: 'worklog', icon: '⏱️', icCls: 'ic-sky', tag: 'Production', name: 'KSP Production Worklog', href: 'Production_Worklog/KSP_Production_Worklog/KSP_Production_Worklog.html' }
 ];
 const OPEN_LBL = { th: 'เปิดใช้งาน', en: 'Open app', vi: 'Mở ứng dụng', zh: '打开应用' };
 const SEARCH_PH = { th: '🔍 ค้นหาแอพพลิเคชัน...', en: '🔍 Search applications...', vi: '🔍 Tìm ứng dụng...', zh: '🔍 搜索应用...' };
